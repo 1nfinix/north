@@ -20,7 +20,7 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import SkillRegistry, { isUserInvocable } from '@deepseek-ai/dsh-skill'
 import * as SkillFilesystem from '@deepseek-ai/dsh-skill-filesystem'
-import WebServer from '@deepseek-ai/dsh-host-webserver'
+import WebServer, { type WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import * as SkillWriting from '../src/index.ts'
 import { readNorthSkills, readSkillSummary } from '../src/folder.ts'
 import { NORTH_SKILLS_PATH, NORTH_WRITING_PROVIDER, type NorthSkillsSnapshot } from '../src/shared.ts'
@@ -100,7 +100,17 @@ async function boot(options: {
   ].join('\n'))
   context = new Context()
   context.baseUrl = pathToFileURL(root).href + '/'
-  context.provide('connection', { requestRejection: () => trust.rejection } as never)
+  type Peer = NonNullable<Parameters<WebRoute['handler']>[2]>
+  const abort = new AbortController()
+  const peer: Peer = {
+    id: 'north-skills-fixture' as Peer['id'], ctx: context,
+    principal: { kind: 'owner' },
+    signal: abort.signal, interactions: 'none', dispose: async () => { abort.abort() },
+  }
+  context.effect(() => () => peer.dispose())
+  context.on('webserver/authorize', () => trust.rejection === undefined
+    ? { kind: 'allow', peer }
+    : { kind: 'deny', status: trust.rejection })
   context.provide('workingDirectory', { defaultDirectory: launch } as never)
   if (options.workspaces !== false) context.provide('workspaceRegistry', { list: () => [{ path: project }] } as never)
   if (options.agentPresets !== undefined) context.provide('agentPresets', options.agentPresets as never)

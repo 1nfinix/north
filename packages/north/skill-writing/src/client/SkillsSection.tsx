@@ -1,8 +1,8 @@
 /** Skills settings section: the user skill folder with its actions, the skills in effect, and the folder's diagnostics. */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   NORTH_WRITING_PROVIDER, SKILL_NAMES, type NorthBundledSkillName, type NorthEffectiveSkill, type NorthSkillInvocation,
   type NorthSkillProblem, type NorthSkillsSnapshot,
@@ -163,23 +163,30 @@ export function NorthSkillsSection({ t, load, open }: NorthSkillsSectionProps) {
     return () => { latest.current += 1 }
   }, [reload])
 
-  const openFolder = (directory: string): void => {
+  const activeDirectory = state.kind === 'ready' || state.kind === 'stale'
+    ? state.snapshot.directory
+    : state.kind === 'failed'
+      ? state.directory
+      : undefined
+
+  const handleOpenFolder = useCallback((): void => {
+    if (activeDirectory === undefined) return
     setNotice(undefined)
-    open(directory).then(
+    open(activeDirectory).then(
       (outcome) => {
         if (outcome === 'unavailable') setNotice('openUnavailable')
         else if (outcome === 'failed') setNotice('openFailed')
       },
       (_error: unknown) => { setNotice('openFailed') },
     )
-  }
+  }, [activeDirectory, open])
 
   const folderCard = (directory: string) => (
     <div className={css.folder}>
       <span className={css.folderLabel}>{t('folderLabel')}</span>
       <code className={css.path}>{directory}</code>
       <div className={css.actions}>
-        <Button variant="primary" size="sm" onClick={() => { openFolder(directory) }}>{t('open')}</Button>
+        <Button variant="primary" size="sm" onClick={handleOpenFolder}>{t('open')}</Button>
         <Button variant="outline" size="sm" onClick={reload}>{t('refresh')}</Button>
       </div>
       {notice !== undefined && <p className={css.muted} role="status">{t(notice)}</p>}

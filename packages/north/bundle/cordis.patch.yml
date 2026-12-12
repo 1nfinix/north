@@ -198,15 +198,13 @@
 - id: terminal-controller
   disabled: true
 
+# No plugin page: the Settings → Built-in plugins section was removed upstream;
+# keep the plugin manager off.
 - id: ui-plugin-manager
   disabled: true
 
-# No plugin page: the Settings → Built-in plugins section and the inventory
-# tab that renders only inside it.
-- id: ui-settings-plugins
-  disabled: true
-
-- id: ui-settings-plugin-inventory
+# Keep account notifications off: North disables DeepSeek account sign-in.
+- id: ui-account-notifications
   disabled: true
 
 - id: ui-cordis

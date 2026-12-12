@@ -68,3 +68,5 @@
               allowParallelInProgress: true
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'

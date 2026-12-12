@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-north-dev-bundle",
   "description": "North development capability layer: tools, programming preset, model headers and skills",
-  "version": "0.2.2-alpha.2",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

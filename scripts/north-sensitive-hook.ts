@@ -19,13 +19,17 @@ export function readSensitivePatterns(cwd: string): string[] | null {
 export function checkAddedLines(diff: string, patterns: string[]): string[] {
   const diagnostics: string[] = []
   let path = ''
-  let lineNumber = 0
+  let lineNumber: number | undefined
   for (const line of diff.split(/\r?\n/u)) {
-    if (line.startsWith('+++ b/')) path = line.slice(6)
-    else if (line.startsWith('@@')) {
+    if (line.startsWith('diff --git ')) {
+      lineNumber = undefined
+      path = ''
+    } else if (line.startsWith('@@ ')) {
       const match = /\+(\d+)/u.exec(line)
       if (match) lineNumber = Number(match[1])
-    } else if (line.startsWith('+') && !line.startsWith('+++')) {
+    } else if (lineNumber === undefined) {
+      if (line.startsWith('+++ b/')) path = line.slice(6)
+    } else if (line.startsWith('+')) {
       if (patterns.some(pattern => line.slice(1).includes(pattern))) diagnostics.push(`${path}:${lineNumber}: 命中本机敏感词`)
       lineNumber += 1
     } else if (line.startsWith(' ')) lineNumber += 1
@@ -56,8 +60,13 @@ export function checkSensitiveHook(cwd: string, mode: 'staged' | 'pre-push', pus
         diagnostics.push(`${sha.slice(0, 12)}: 提交信息命中本机敏感词`)
       }
     }
-    const diff = git(cwd, ['log', '--format=', '--unified=0', '-p', ...logOptions])
-    diagnostics.push(...checkAddedLines(diff, patterns))
+    const commits = git(cwd, ['rev-list', ...range]).split(/\r?\n/u).filter(Boolean)
+    const batchSize = 100
+    for (let index = 0; index < commits.length; index += batchSize) {
+      const batch = commits.slice(index, index + batchSize)
+      const diff = git(cwd, ['log', '--no-walk=unsorted', '--format=', '--unified=0', '-p', '--diff-merges=first-parent', '--no-ext-diff', '--no-color', ...batch])
+      diagnostics.push(...checkAddedLines(diff, patterns))
+    }
   }
   return diagnostics
 }

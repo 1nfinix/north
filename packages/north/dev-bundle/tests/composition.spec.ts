@@ -94,7 +94,7 @@ function compactionPolicies(id: string, path: string) {
   const source = loadOverlayPatches('north-dev-test', fileURLToPath(new URL(path, import.meta.url)))
   const warnings: string[] = []
   const entries = applyEntryPatches([], [...source, ...patch.filter(row => row.id === id)],
-    (message) => { warnings.push(message) })
+    (message) => { warnings.push(message) }).data
   expect(warnings).toEqual([])
   const preset = entries.find(row => row.id === id)
   const presetConfig = preset?.config as {
@@ -105,7 +105,8 @@ function compactionPolicies(id: string, path: string) {
   const backend = compaction?.config?.find(row => row.id === 'compaction-basic')
   const policies = backend?.config?.modelPolicies
   if (backend !== undefined) delete backend.config
-  expect(preset).toEqual(applyEntryPatches([], source, () => {}).find(row => row.id === id))
+  if (preset?.disabled === false) delete preset.disabled
+  expect(preset).toEqual(applyEntryPatches([], source, () => {}).data.find(row => row.id === id))
   return policies
 }
 

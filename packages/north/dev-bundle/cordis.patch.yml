@@ -131,6 +131,7 @@
 # is disabled, and profile patches cannot target preset config.plugins by child id.
 
 # Isolated compaction policy for standard.
+
 - id: preset-standard
   name: '@deepseek-ai/dsh-agent-preset'
   config:
@@ -155,9 +156,6 @@
         disabled: !!js process.platform !== 'win32'
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
-        config:
-          # Set true to add the apply_patch tool beside edit.
-          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -168,6 +166,9 @@
         name: '@deepseek-ai/dsh-tool-schedule'
       - id: skill-filesystem
         name: '@deepseek-ai/dsh-skill-filesystem'
+        config:
+          customSkillDirs:
+            - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
       - id: command-goal
@@ -234,6 +235,8 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
@@ -263,8 +266,12 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
+      - id: tool-cordis
+        name: '@deepseek-ai/dsh-tool-cordis'
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-document
+        name: '@deepseek-ai/dsh-tool-document'
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
         disabled: !!js "!ctx.get('profileContext')"
@@ -272,7 +279,6 @@
         name: '@deepseek-ai/dsh-plugin-market/tools'
         disabled: true
 
-# Isolated compaction policy for ptc.
 - id: preset-ptc
   name: '@deepseek-ai/dsh-agent-preset'
   config:
@@ -297,9 +303,6 @@
         disabled: !!js process.platform !== 'win32'
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
-        config:
-          # Set true to add the apply_patch tool beside edit.
-          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -310,6 +313,9 @@
         name: '@deepseek-ai/dsh-tool-schedule'
       - id: skill-filesystem
         name: '@deepseek-ai/dsh-skill-filesystem'
+        config:
+          customSkillDirs:
+            - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
       - id: command-goal
@@ -364,6 +370,8 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
@@ -395,18 +403,19 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
-      - id: tool-executor-ptc
-        name: '@deepseek-ai/dsh-tool-executor-ptc'
+      - id: tool-registry-ptc
+        name: '@deepseek-ai/dsh-tool-registry-ptc'
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-document
+        name: '@deepseek-ai/dsh-tool-document'
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
-        disabled: true
+        disabled: !!js "!ctx.get('profileContext')"
       - id: tool-plugin-market
         name: '@deepseek-ai/dsh-plugin-market/tools'
         disabled: true
 
-# Isolated compaction policy for minimal.
 - id: preset-minimal
   name: '@deepseek-ai/dsh-agent-preset'
   config:
@@ -484,20 +493,19 @@
                 * Please avoid commands that may produce a very large amount of output.
                 * Please run long lived commands in the background, e.g. 'Start-Job' or start a server with Start-Process.
 
-# Isolated compaction policy for cordis.
 - id: preset-cordis
   name: '@deepseek-ai/dsh-agent-preset'
   config:
     id: cordis
     order: 4
     plugins:
-      # Same persona as `standard`: tool descriptions and the skill catalog carry
-      # the operating detail, and the skills own the preset-authoring rules.
+      # The dsh-doc skill owns plugin implementation and authorization guidance.
       - id: persona
         name: '@deepseek-ai/dsh-persona'
         config:
           prefix: >-
             You are a coding agent powered by the {{model}} model.
+            You help the user customize DeepSeek Harness itself.
       - id: agent-instructions
         name: '@deepseek-ai/dsh-agent-instructions'
         config:
@@ -512,9 +520,6 @@
         disabled: !!js process.platform !== 'win32'
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
-        config:
-          # Set true to add the apply_patch tool beside edit.
-          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -575,6 +580,8 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
@@ -613,6 +620,8 @@
             - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
+        config:
+          excludedSkills: [official-plugins, personalized-pages]
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
       - id: tool-plugin-manager
@@ -622,7 +631,6 @@
         name: '@deepseek-ai/dsh-plugin-market/tools'
         disabled: !!js "!ctx.get('profileContext')"
 
-# Isolated compaction policy for office.
 - id: preset-office
   name: '@deepseek-ai/dsh-agent-preset'
   config:
@@ -690,3 +698,5 @@
           allowParallelInProgress: true
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-document
+        name: '@deepseek-ai/dsh-tool-document'

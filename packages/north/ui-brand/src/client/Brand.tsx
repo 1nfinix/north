@@ -1,6 +1,6 @@
 import type { HeroBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './Brand.module.css'
 
 /** Outline of the compass ring and needle, traced from `assets/north-mark.svg` (1024-unit square). */
@@ -41,12 +41,12 @@ export function SidebarMark({ size }: SidebarBrandMarkOwnerProps) {
 }
 
 /**
- * Conversation-hero occupant: the mark with the hero's geometry class.
+ * Conversation-hero occupant: the mark at the hero's requested edge.
  * @param props - Hero-supplied presentation.
  * @returns the North mark.
  */
-export function HeroMark({ size, className }: HeroBrandMarkOwnerProps) {
-  return <NorthMark size={size} className={className} />
+export function HeroMark({ size }: HeroBrandMarkOwnerProps) {
+  return <NorthMark size={size} />
 }
 
 /**

@@ -2,7 +2,7 @@
 
 North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT）的单一桌面应用，面向日常办公和软件开发。所有用户都能在 Agent 预设中选择编程预设；新会话默认使用「办公助手」（`office`）。North 连接已配置的局域网 vLLM / OpenAI 兼容网关，也可在有网络与密钥时使用 DeepSeek 官方模型。
 
-- 分支：`north`，基于上游 dsh v0.2.2-alpha.2（2026-11-01 合并 `upstream/master`）；上游远程名为 `upstream`。
+- 分支：`north`，基于上游 dsh v0.2.3-alpha.4（2026-12-07 合并 `upstream/master`）；上游远程名为 `upstream`。
 - North 技能与品牌代码位于 `packages/north/`；对上游文件的改动见下方清单，合并上游时逐项检查。
 - 保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；关于页写明「基于 DeepSeek Harness (MIT)」。
 - `north-dev` 分支停止维护。原开发版用户将 `~/.north-dev/north.env` 复制到 `~/.north/north.env`，再启动 North；Windows 使用对应的 `%USERPROFILE%` 路径。
@@ -24,7 +24,7 @@ North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 | `packages/north/dev-bundle`（`@deepseek-ai/dsh-north-dev-bundle`） | 开发能力层：启用终端、插件管理、编程与 PTC 等预设、可选完全权限、四条模型线路、压缩策略和按会话请求头；在办公配置包之后应用，默认预设仍为 `office` |
 | `packages/north/skill-dev`（`@deepseek-ai/dsh-north-skill-dev`） | 八个内置开发技能，供所有用户使用 |
 
-包名必须以 `@deepseek-ai/` 开头且不能设为 private，否则不会进入桌面版运行时（`scripts/release/families.ts`）。
+包名必须以 `@deepseek-ai/` 开头且不能设为 private，否则不会进入桌面版运行时。合并上游时，五个 North 包的版本须与 `apps/desktop/package.json` 一致，打包时由 `scripts/release/families.ts` 校验。
 
 ## 对上游文件的改动清单
 
@@ -85,7 +85,7 @@ North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 - `tsconfig.base.json`（手写别名）、`tsconfig.host.json`、`tsconfig.client.json`：登记新包。
 - `packages/north/bundle/cordis.patch.yml` 覆盖的插件 id 都须是上游实际存在的插件；dsh 0.2.2-alpha.2 删除了 `ui-deepseek-model-label-1017`，其禁用行已随之移除。
 
-- `.gitignore`、`apps/desktop/tests/{north-env,north-env-source}.spec.ts`、`scripts/{verify-north-addresses,north-sensitive-hook}{,.spec}.ts`、`package.json`、`scripts/run-gates{,.spec}.ts`、`lefthook.yml`：示例配置、地址门禁与本机敏感词钩子；pre-commit 检查暂存新增行，pre-push 检查待推送提交的新增行与提交信息。
+- `.gitignore`、`apps/desktop/tests/{north-env,north-env-source}.spec.ts`、`scripts/{verify-north-addresses,north-sensitive-hook}{,.spec}.ts`、`package.json`、`scripts/run-gates{,.spec}.ts`、`lefthook.yml`：示例配置、地址门禁与本机敏感词钩子。pre-commit 检查暂存新增行。pre-push 检查待推送提交的新增行与提交信息，合并提交与第一父提交比较。
 - `.github/workflows/north-windows-desktop.yml` 与 `scripts/north-ci-workflow.spec.ts`：用仅含注释的配置文件打包，不向安装包写入真实配置，并限制安装包保留时间。
 - `.github/workflows/north-macos-desktop.yml`：在 GitHub 托管机器上原生构建 arm64（`macos-latest`）与 x64（`macos-15-intel`）未签名 DMG；用仅含注释的配置文件打包，安装包保留 7 天，打包日志保留 14 天。
 - `apps/desktop/tests/{installer-packaging,macos-signature,macos-disk-image-signature,shell-file-selection,packaged-runtime-verification,windows-asar-unpack,windows-update-publisher,installed-update-builder}.spec.ts`：测试打包显式允许示例配置。
@@ -284,5 +284,9 @@ NORTH_PROXY_NETWORK=198.51.100.
 管理员在 Mac 的 `~/.north/north.env` 放置真实配置。下载对应芯片的 DMG，打开后将 `North.app` 复制到「应用程序」；未签名应用首次打开可在「系统设置 → 隐私与安全性」选择「仍要打开」。打包配置的 `productName` 是 `North`，如果更名，应用文件名也相应改变。升级时替换应用，用户目录中的配置保留。
 
 ## 公开仓库同步
+
+公开导出时，排除上游文档后在公开库新建 `docs/NORTH-EXPORT.md` 并暂存，正文只链接到 `../NORTH.md`。桌面构建的 `scripts/stage-dsh-docs.ts` 需要可读取的 `docs/` 目录才能生成升级指南索引。提交前确认该目录只有此说明页，`.github/workflows/` 只有 Windows 与 macOS 两份 North 打包工作流。
+
+在私有库执行 `git ls-tree -r --name-only -z north`，将输出保存到仓库外的临时文件。在公开库提交时，用 `NORTH_EXPORT_TREE` 指向该文件的绝对路径。双语检查仅用清单识别公开导出明确排除的 Markdown 链接目标，文档正文和校验记录仍从公开库暂存区读取。清单不得提交。
 
 私有库 `1nfinix/north-private` 的 `north` 分支保留全部上游文件；公开库 `1nfinix/north` 的 `main` 只放构建安装包需要的源码，由 [.north-public-exclude](.north-public-exclude) 列出排除的路径：上游开发资料、上游文档、内部审计记录、上游专用工作流和 North CI。同步时在公开库工作区清空已跟踪文件，用 `git -C <私有库> archive --format=tar north | tar -x` 导出完整树，补加被 `.gitignore` 忽略但已跟踪的文件，把 `NORTH-CHANGELOG.md` 裁到首个公开发布日 2026-11-06 及以后的小节（之前的记录只留在私有库），再对清单中每一行执行 `git rm -r -f -q --ignore-unmatch -- <路径>`（需要 `-f`：刚导出的文件已暂存）（`git archive` 不支持排除型 pathspec），扫描敏感词后提交推送。合并上游后若新增上游工作流或非工作区目录，同步更新排除清单；pnpm 工作区成员不能排除，否则 `pnpm install --frozen-lockfile` 会失败。安装包在公开库手动触发 `north-windows-desktop.yml` 或 `north-macos-desktop.yml` 构建，不含真实配置。

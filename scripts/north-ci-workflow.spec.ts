@@ -1,6 +1,6 @@
 /** North CI reaches the North distribution Web regressions through one narrow, artifact-ordered gate aggregate. */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import * as yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
@@ -21,6 +21,13 @@ function steps(job: Record<string, unknown>): Record<string, unknown>[] {
 const scripts = (JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts
 
 describe('North CI', () => {
+  it('exports only the two North desktop packaging workflows', () => {
+    const excluded = new Set(readFileSync(resolve(root, '.north-public-exclude'), 'utf8').split(/\r?\n/u))
+    const workflows = readdirSync(resolve(root, '.github/workflows'))
+      .filter(file => /\.ya?ml$/iu.test(file) && !excluded.has(`.github/workflows/${file}`))
+    expect(workflows.sort()).toEqual(['north-macos-desktop.yml', 'north-windows-desktop.yml'])
+  })
+
   it('runs on pull requests to north or manual dispatch, comparing archives against the pull request base', () => {
     const workflow: unknown = yaml.load(readFileSync(resolve(root, '.github/workflows/north-ci.yml'), 'utf8'))
     if (!isRecord(workflow) || !isRecord(workflow.jobs)) throw new TypeError('North CI must define jobs')

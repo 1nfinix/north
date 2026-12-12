@@ -113,8 +113,8 @@ describe('North bundle layer', () => {
     expect(sidebar?.config).toEqual({ tabsEnabled: { 'terminal-bottom': false } })
   })
 
-  it('mounts no plugin page: neither the manager, the Settings plugins section, nor its inventory tab', () => {
-    for (const id of ['ui-plugin-manager', 'ui-settings-plugins', 'ui-settings-plugin-inventory']) {
+  it('mounts no plugin page or account notification poller', () => {
+    for (const id of ['ui-plugin-manager', 'ui-account-notifications']) {
       expect(targeted.get(id)?.disabled, id).toBe(true)
     }
   })

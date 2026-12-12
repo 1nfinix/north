@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { gitIndexPaths, readGitIndexBlob } from './translation-pairing-git.ts'
+import { gitIndexPaths, northExportLinkTargets, readGitIndexBlob } from './translation-pairing-git.ts'
 import { normalizeTranslationMarkdownLinkEdits } from './translation-links.ts'
 import {
   computeTranslationPairingRecord,
@@ -60,6 +60,12 @@ function fixtureSignature(
 }
 
 describe('translation pairing index reads', () => {
+  it('normalizes only Markdown targets present in the source tree and excluded from the export', () => {
+    const tree = ['docs/guide.md', 'docs/guide.zh.md', 'docs/image.png', 'docs-extra/title.md', 'kept.md', 'omit.md'].join('\0')
+    expect(northExportLinkTargets(tree, '# comment\r\ndocs\r\nomit.md\nmissing.md\n'))
+      .toEqual(new Set(['docs/guide.md', 'docs/guide.zh.md', 'omit.md']))
+  })
+
   it('reads staged bytes independently of the working tree', () => {
     const root = mkdtempSync(join(tmpdir(), 'dsh-translation-pairing-index-'))
     try {
@@ -407,7 +413,6 @@ describe('translation scope discovery', () => {
     'coverage/report/README.md',
     'python/sdk-runtime/src/deepseek_harness_runtime/runtime/deepseek-harness-sdk-runtime-macos-arm64/README.md',
     'python/sdk-runtime/src/deepseek_harness_runtime/runtime/node/README.md',
-    'python/sdk-runtime/src/deepseek_harness_runtime/runtime/macos-arm64/office-skills/office-docx/SKILL.md',
   ])('excludes non-source or non-README path %s', (file) => {
     expect(isTranslationScopeFile(file)).toBe(false)
   })

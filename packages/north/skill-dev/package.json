@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-north-skill-dev",
   "description": "Eight bundled development skills for North",
-  "version": "0.2.2-alpha.2",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

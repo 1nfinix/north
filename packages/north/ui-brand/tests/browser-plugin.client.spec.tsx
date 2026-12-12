@@ -122,9 +122,8 @@ describe('North browser-brand plugin', () => {
     expect(sidebar.container.querySelector('path')?.getAttribute('fill')).toBe('currentColor')
     sidebar.unmount()
 
-    const hero = render(<HeroMark size={34} className="hero" />)
+    const hero = render(<HeroMark size={34} />)
     expect(hero.container.querySelector('svg')?.getAttribute('width')).toBe('34')
-    expect(hero.container.querySelector('svg')?.getAttribute('class')).toBe('hero')
     hero.unmount()
 
     const t = (key: 'name' | 'localName') => ({ name: 'North', localName: '诺思' })[key]

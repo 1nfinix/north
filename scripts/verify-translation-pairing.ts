@@ -12,7 +12,7 @@
 
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve, sep } from 'node:path'
-import { gitIndexPaths, readGitIndexBlob } from './translation-pairing-git.ts'
+import { gitIndexPaths, northExportLinkTargets, readGitIndexBlob } from './translation-pairing-git.ts'
 import {
   computeTranslationPairingRecord,
   parseTranslationPairingRecord,
@@ -97,7 +97,15 @@ function isExcluded(file: string): boolean {
   return isTranslationPairingManifestExcluded(file, manifest)
 }
 
-const recordContext = { repoRoot: root, isTranslationPairSource, repositoryFileExists }
+const exportTree = process.env.NORTH_EXPORT_TREE
+const omittedTargets = indexMode && indexFiles?.has('docs/NORTH-EXPORT.md') && exportTree
+  ? northExportLinkTargets(readFileSync(exportTree, 'utf8'), readRepositoryFile('.north-public-exclude')?.toString('utf8') ?? '')
+  : new Set<string>()
+const recordContext = {
+  repoRoot: root,
+  isTranslationPairSource,
+  repositoryFileExists: (file: string) => repositoryFileExists(file) || omittedTargets.has(file),
+}
 
 // Enumerate the scope once: the whole corpus, or exactly the named pairs'
 // three files (a named pair whose files are absent is caught by the same
@@ -264,16 +272,12 @@ for (const source of [...pairAnchors].sort()) {
   const zhSwitcherTargets = languageSwitcherTargets(zh)
   for (const violation of [
     ...translationLinkLocaleViolations(sourceText, {
-      repoRoot: root,
+      ...recordContext,
       sourcePath: source,
-      isTranslationPairSource,
-      repositoryFileExists,
     }, zhSwitcherTargets, sourceTree),
     ...translationLinkLocaleViolations(zhText, {
-      repoRoot: root,
+      ...recordContext,
       sourcePath: zh,
-      isTranslationPairSource,
-      repositoryFileExists,
     }, sourceSwitcherTargets, zhTree),
   ]) {
     errors.push(`${violation.sourcePath}:${violation.line}: link target ${JSON.stringify(violation.url)} uses the wrong locale; expected ${JSON.stringify(violation.expectedUrl)}`)
@@ -295,16 +299,12 @@ for (const source of [...pairAnchors].sort()) {
     continue
   }
   const normalizedSourceRegions = sourceRegions.map(region => normalizeTranslationMarkdownLinks(region, {
-    repoRoot: root,
+    ...recordContext,
     sourcePath: source,
-    isTranslationPairSource,
-    repositoryFileExists,
   }))
   const normalizedZhRegions = zhRegions.map(region => normalizeTranslationMarkdownLinks(region, {
-    repoRoot: root,
+    ...recordContext,
     sourcePath: zh,
-    isTranslationPairSource,
-    repositoryFileExists,
   }))
   if (normalizedSourceRegions.length !== normalizedZhRegions.length
     || normalizedSourceRegions.some((region, index) => region !== normalizedZhRegions[index])) {
@@ -320,17 +320,13 @@ for (const source of [...pairAnchors].sort()) {
   }
   for (const divergence of translationStructureDiff(
     translationStructureSignature(sourceTree, zhSwitcherTargets, {
-      repoRoot: root,
+      ...recordContext,
       sourcePath: source,
-      isTranslationPairSource,
-      repositoryFileExists,
       markdown: sourceText,
     }),
     translationStructureSignature(zhTree, sourceSwitcherTargets, {
-      repoRoot: root,
+      ...recordContext,
       sourcePath: zh,
-      isTranslationPairSource,
-      repositoryFileExists,
       markdown: zhText,
     }),
   )) {

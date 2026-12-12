@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveDesktopPaths } from '../src/paths.ts'
-import { DesktopProjectManager } from '../src/project-manager.ts'
-import { readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
+import { createPluginProfile, DesktopProjectManager } from '../src/project-manager.ts'
+import { readProfileManifest, writeProfileManifest, readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
 import { runtimeFixture } from './runtime-fixture.ts'
 
 const roots: string[] = []
@@ -56,12 +56,12 @@ describe('desktop external plugin profile', () => {
 
     await manager.applyRelease()
 
-    expect((JSON.parse(readFileSync(path, 'utf8')) as typeof manifest).dsh.profile.bundles).toEqual([
-      ...manifest.dsh.profile.bundles, '@deepseek-ai/dsh-north-dev-bundle',
-    ])
-    expect(readFileSync(path, 'utf8')).toBe(`${JSON.stringify({ ...manifest, dsh: { profile: { bundles: [
-      ...manifest.dsh.profile.bundles, '@deepseek-ai/dsh-north-dev-bundle',
-    ] } } }, undefined, 2)}\n`)
+    const expected = [
+      '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host',
+      '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle',
+    ]
+    expect((JSON.parse(readFileSync(path, 'utf8')) as typeof manifest).dsh.profile.bundles).toEqual(expected)
+    expect(readFileSync(path, 'utf8')).toBe(`${JSON.stringify({ ...manifest, dsh: { profile: { bundles: expected } } }, undefined, 2)}\n`)
     if (process.platform !== 'win32') expect(statSync(path).mode & 0o777).toBe(0o640)
   })
 
@@ -93,7 +93,7 @@ describe('desktop external plugin profile', () => {
     await manager.applyRelease()
 
     expect((JSON.parse(readFileSync(path, 'utf8')) as typeof manifest).dsh.profile.bundles).toEqual([
-      'plugin-before', '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app',
+      'plugin-before', '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host',
       '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle', 'plugin-after',
     ])
   })
@@ -109,7 +109,7 @@ describe('desktop external plugin profile', () => {
     await manager.applyRelease()
 
     expect((JSON.parse(readFileSync(path, 'utf8')) as typeof manifest).dsh.profile.bundles).toEqual([
-      'plugin', '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app',
+      'plugin', '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host',
       '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle',
     ])
   })
@@ -424,4 +424,17 @@ describe('desktop link-backend projections', () => {
     expect(lstatSync(join(profile, 'node_modules', 'bridge'), { throwIfNoEntry: false })).toBeUndefined()
     expect(existsSync(join(target, 'package.json'))).toBe(true)
   })
+})
+
+
+it('adds the Desktop bundle to an existing profile before third-party overrides only once', () => {
+  const root = temporaryRoot()
+  createPluginProfile(root)
+  const manifest = readProfileManifest('test', root)
+  writeProfileManifest(root, { ...manifest, dsh: { profile: { bundles: ['@deepseek-ai/dsh-web-app', 'third-party'] } } })
+  createPluginProfile(root)
+  createPluginProfile(root)
+  expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([
+    '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'third-party',
+  ])
 })

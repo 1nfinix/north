@@ -44,7 +44,7 @@ import type {} from '@deepseek-ai/dsh-skill'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { InputTriggerServiceContract, InputTriggerSource } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
-import { rankByName } from '@deepseek-ai/dsh-client-ui-primitives'
+import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the SlotRegistry service merge (ctx.slots).
@@ -63,7 +63,7 @@ declare module '@deepseek-ai/dsh-api-session-controller/client' {
   }
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The dedicated skill tool row's copy. */
     skill: SkillKey
@@ -175,11 +175,10 @@ export function apply(ctx: ClientContext): void {
       const skills = await fetchCatalog(session.sessionId).promise
       // Superseded keystroke: the shared fetch stays warm, this caller yields.
       if (signal.aborted) return []
-      // The same ranking as the command group of this menu: case-insensitive
-      // ordered subsequence, prefix hits first. Skills whose description
-      // contains the query follow in host order, so a query in the
-      // description's language finds a skill with an ASCII name.
-      const named = rankByName(skills, query)
+      // The same filter as the command group of this menu, over names first,
+      // then descriptions in host order so a query in the description's language
+      // finds a skill with an ASCII name.
+      const named = new TextSearchIndex(skills, skill => ({ fuzzy: [skill.name] })).search(query)
       const needle = query.toLowerCase()
       const described = needle === '' ? [] : skills.filter(skill =>
         !named.includes(skill) && skill.description.toLowerCase().includes(needle))

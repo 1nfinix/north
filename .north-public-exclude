@@ -12,6 +12,7 @@
 .github/preview-sizing
 .github/pull_request_template.md
 .github/review-ownership
+.github/stale-pull-requests
 
 # 上游文档（snapshots 保留：打包时的类型检查引用其中的测试辅助模块）
 docs
@@ -34,8 +35,10 @@ NORTH-AUDIT-2026-10-23.md
 .github/workflows/ci-python.yml
 .github/workflows/ci-windows.yml
 .github/workflows/ci.yml
-.github/workflows/cua-helper-package.yml
+.github/workflows/cua-helper-package-macos.yml
+.github/workflows/cua-helper-package-windows.yml
 .github/workflows/desktop-publish.yml
+.github/workflows/desktop-rollout.yml
 .github/workflows/docs-pages.yml
 .github/workflows/e2e.yml
 .github/workflows/expected-filenames.yml
@@ -47,6 +50,8 @@ NORTH-AUDIT-2026-10-23.md
 .github/workflows/node-addon-system.yml
 .github/workflows/north-ci.yml
 .github/workflows/pi-ai-provider-e2e.yml
+.github/workflows/plugin-compat-publish.yml
+.github/workflows/plugin-compat.yml
 .github/workflows/pr-check-after-approve.yml
 .github/workflows/pr-check-on-base-branch.yml
 .github/workflows/pr-check-on-head-branch.yml
@@ -57,6 +62,8 @@ NORTH-AUDIT-2026-10-23.md
 .github/workflows/release-vendor.yml
 .github/workflows/release.yml
 .github/workflows/sandbox.yml
+.github/workflows/stale-pull-requests.yml
+.github/workflows/weighted-approval-machine.yml
 .github/workflows/weighted-approval-review-event.yml
 .github/workflows/weighted-approval.yml
 .github/workflows/windows-package.yml

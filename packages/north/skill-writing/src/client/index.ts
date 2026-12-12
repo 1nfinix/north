@@ -18,7 +18,7 @@ import { NorthSkillsSection } from './SkillsSection.tsx'
 export type { NorthSkillsSectionInjected, NorthSkillsSectionProps } from './SkillsSection.tsx'
 export type { NorthSkillsLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** North skills settings section copy. */
     'north.skills': NorthSkillsLocaleKey

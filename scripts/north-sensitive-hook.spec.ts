@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { checkSensitiveHook } from './north-sensitive-hook.ts'
+import { checkAddedLines, checkSensitiveHook } from './north-sensitive-hook.ts'
 
 const directories: string[] = []
 afterEach(() => {
@@ -22,6 +22,36 @@ function git(directory: string, ...args: string[]): void {
 }
 
 describe('North local sensitive hook', () => {
+  it('checks added lines resembling file headers and preserves subsequent line numbers', () => {
+    const diff = [
+      'diff --git a/check.txt b/check.txt', '--- a/check.txt', '+++ b/check.txt',
+      '@@ -0,0 +1,3 @@', '+++counter', '+++ b/marker', '+marker',
+      'diff --git a/marker b/marker', '--- a/marker', '+++ b/marker', '@@ -1 +1 @@', '-marker', '+safe',
+    ].join('\n')
+    expect(checkAddedLines(diff, ['marker'])).toEqual(['check.txt:2: 命中本机敏感词', 'check.txt:3: 命中本机敏感词'])
+  })
+
+  it('checks content introduced only by a merge commit', () => {
+    const directory = repository()
+    writeFileSync(join(directory, '.git/info/north-sensitive-patterns'), 'zz-fake-secret-zz\n')
+    git(directory, 'config', 'user.name', 'North Hook Test')
+    git(directory, 'config', 'user.email', 'north-hook@example.invalid')
+    git(directory, 'commit', '-qm', 'base', '--allow-empty')
+    git(directory, 'branch', 'side')
+    git(directory, 'commit', '-qm', 'main change', '--allow-empty')
+    const base = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
+    git(directory, 'checkout', '-q', 'side')
+    git(directory, 'commit', '-qm', 'side change', '--allow-empty')
+    git(directory, 'checkout', '-q', '--detach', base)
+    git(directory, 'merge', '--no-commit', '--no-ff', 'side')
+    writeFileSync(join(directory, 'check.txt'), 'zz-fake-secret-zz\n')
+    git(directory, 'add', 'check.txt')
+    git(directory, 'commit', '-qm', 'merge')
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
+    expect(checkSensitiveHook(directory, 'pre-push', `refs/heads/main ${head} refs/heads/main ${base}\n`))
+      .toEqual(['check.txt:1: 命中本机敏感词'])
+  })
+
   it('rejects a staged added literal without printing it', () => {
     const directory = repository()
     const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: directory, encoding: 'utf8' }).trim()

@@ -21,7 +21,7 @@ export interface Config {
   assetRoot?: string
   /**
    * Absolute user skill folder served by `GET /north-skills` once the Host
-   * provides `webServer` and `connection`; omitted, no route is registered.
+   * provides `webServer`; omitted, no route is registered.
    */
   userSkillRoot?: string
 }
@@ -62,7 +62,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   const userSkillRoot = config.userSkillRoot
   if (userSkillRoot !== undefined) {
     if (!isAbsolute(userSkillRoot)) throw new Error('skill-north-writing: userSkillRoot must be an absolute directory')
-    ctx.inject(['webServer', 'connection'], (scope) => {
+    ctx.inject(['webServer'], (scope) => {
       registerNorthSkillsRoute(scope, { userSkillRoot })
     })
   }

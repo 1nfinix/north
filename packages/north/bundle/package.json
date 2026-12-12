@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-north-bundle",
   "description": "North distribution layer: brand, LAN model, office preset and skills, tightened permissions, no telemetry",
-  "version": "0.2.2-alpha.2",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

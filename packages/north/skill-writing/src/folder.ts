@@ -1,6 +1,6 @@
 /** Host route that lists the effective skill catalog and diagnoses the user skill folder for the browser settings section. */
 
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { ServerResponse } from 'node:http'
 import { mkdir, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import type { Stats } from 'node:fs'
 import { extname, join } from 'node:path'
@@ -12,11 +12,6 @@ import {
   NORTH_SKILLS_PATH, type NorthEffectiveSkill, type NorthSkillInactiveEntry, type NorthSkillInvalidEntry, type NorthSkillProblem,
   type NorthSkillSummary, type NorthSkillsFailure, type NorthSkillsSnapshot,
 } from './shared.ts'
-
-/** Trust surface consumed here; the browser-side connection package owns the full type. */
-interface NorthSkillsConnection {
-  requestRejection(request: { readonly headers: IncomingMessage['headers'] }): 401 | 403 | undefined
-}
 
 /** The Workspace registry member the route reads; `dsh-workspace` owns the full type. */
 interface RegisteredWorkspaces {
@@ -200,19 +195,18 @@ function sendJson(res: ServerResponse, status: number, payload: unknown): void {
 }
 
 /**
- * Serve `GET /north-skills` behind the connection's trust and authentication checks.
- * @param ctx - Scope holding the `webServer`, `connection`, and `skills` services, and optionally `workspaceRegistry`.
+ * Serve `GET /north-skills` behind the WebServer's owner-only authentication checks.
+ * @param ctx - Scope holding the `webServer` and `skills` services, and optionally `workspaceRegistry`.
  * @param paths - The user folder.
  */
 export function registerNorthSkillsRoute(ctx: Context, paths: NorthSkillFolderPaths): void {
-  const connection = Reflect.get(ctx, 'connection') as NorthSkillsConnection
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
+    auth: 'required',
     path: NORTH_SKILLS_PATH,
-    handler: async (req, res) => {
-      const rejection = connection.requestRejection(req)
-      if (rejection !== undefined) {
-        res.statusCode = rejection
+    handler: async (req, res, peer) => {
+      if (peer?.principal.kind !== 'owner') {
+        res.statusCode = 403
         res.end()
         return
       }

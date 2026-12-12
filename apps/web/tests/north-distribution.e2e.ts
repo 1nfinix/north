@@ -66,7 +66,7 @@ it('mounts North with office defaults and development capabilities', async () =>
     setup: agentCtx => scaffold.ctx.agentPresets.mount(agentCtx, 'office').then(() => undefined),
   })
   try {
-    expect(scaffold.ctx.tools.schemas(browserSession.agent).some(tool => tool.name.startsWith('mcp__playwright-mcp__'))).toBe(true)
+    expect(scaffold.ctx.tools.getAll(browserSession.agent).some(tool => tool.name.startsWith('mcp__playwright-mcp__'))).toBe(true)
   } finally {
     await browserSession.dispose()
   }

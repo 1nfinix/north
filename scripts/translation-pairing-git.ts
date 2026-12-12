@@ -22,6 +22,18 @@ function runGit(root: string, args: string[], operation: string): Buffer {
   return result.stdout
 }
 
+/**
+ * Identify translated link targets omitted from a North source export.
+ * @param tree - NUL-separated paths from the source commit's Git tree.
+ * @param exclude - Exact paths and directories excluded from the public tree.
+ * @returns Only omitted Markdown paths, for link normalization, never pair discovery.
+ */
+export function northExportLinkTargets(tree: string, exclude: string): Set<string> {
+  const rules = exclude.split(/\r?\n/u).filter(rule => rule !== '' && !rule.startsWith('#'))
+  return new Set(tree.split('\0').filter(file => file.endsWith('.md')
+    && rules.some(rule => file === rule || file.startsWith(`${rule}/`))))
+}
+
 /** Every stage-zero path currently present in the Git index. */
 export function gitIndexPaths(root: string): Set<string> {
   const paths = new Set<string>()

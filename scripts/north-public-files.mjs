@@ -8,6 +8,7 @@ const paths = git('ls-files', '-z').split('\0')
 const defaults = 'apps/desktop/resources/north.env.external'
 const workflows = new Set(['north-ci.yml', 'north-windows-desktop.yml', 'north-macos-desktop.yml'])
 for (const path of paths) {
+  if (/[\r\n\u2028\u2029]/u.test(path)) throw new Error('Unexpected line break in a public file name.')
   if (path.startsWith('.github/workflows/') && !workflows.delete(path.slice('.github/workflows/'.length))) {
     throw new Error('Unexpected active workflow. Keep upstream workflows under .github/upstream-workflows.')
   }

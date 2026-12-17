@@ -56,9 +56,9 @@ async function setup(enabled = true, registered = true, damaged = false) {
     return { code, ...data }
   }
   const run = (name: string, local = true) => ctx.waterfall('tools/execute',
-    { agent, name, environment: local ? undefined : 'remote' } as never, async () => ({} as never))
+    { agent, name, host: local ? undefined : 'remote' } as never, async () => ({} as never))
   const check = (name: string, args: object, local = true) => ctx.waterfall('tools/pre-execute',
-    { agent, name, arguments: args, environment: local ? undefined : 'remote' } as never, async () => ({ kind: 'allow' } as never))
+    { agent, name, arguments: args, host: local ? undefined : 'remote' } as never, async () => ({ kind: 'allow' } as never))
   const stop = () => ctx.serial('agent/turn-stopping', { agent } as never)
   const env = (input: object = { agent }) => resolve(input)
   const close = (session = agent.session) => { ctx.emit('session/disposed', session as never) }
@@ -71,7 +71,7 @@ it('reports new root scripts and caches without touching existing files or norma
   await stop()
   await run('bash', false)
   expect(env({})).toEqual({})
-  expect(env({ environment: 'remote' })).toEqual({})
+  expect(env({ host: 'remote' })).toEqual({})
   expect(env()).toEqual({ DSH_WORKSPACE: workspace })
   await run('bash')
   await run('pwsh')

@@ -90,6 +90,7 @@ it('registers only configured providers with their headers and credentials', () 
 
 const presetSources = [
   ['preset-standard', '../../../bundle/web-app/presets/standard.patch.yml'],
+  ['preset-chat', '../../../bundle/web-app/presets/chat.patch.yml'],
   ['preset-ptc', '../../../bundle/web-app/presets/ptc.patch.yml'],
   ['preset-minimal', '../../../bundle/web-app/presets/minimal.patch.yml'],
   ['preset-cordis', '../../../bundle/web-app/presets/cordis.patch.yml'],

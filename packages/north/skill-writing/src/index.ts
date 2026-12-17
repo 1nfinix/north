@@ -1,5 +1,6 @@
 /** Bundled Chinese office-writing skills for the North distribution. */
 
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { isAbsolute, join, sep } from 'node:path'
@@ -42,9 +43,9 @@ export const inject = ['skills']
  */
 function parseSkill(raw: string, path: string, folder: string): { frontmatter: SkillFrontmatter; content: string } {
   const parsed = parseSkillFrontmatter(raw)
-  if (!parsed.ok) throw new Error(`skill-north-writing: ${path}: ${parsed.message}`)
+  if (!parsed.ok) throw new HarnessError(`skill-north-writing: ${path}: ${parsed.message}`, 'NORTH_SKILL_CONFIG')
   if (parsed.frontmatter.name !== folder) {
-    throw new Error(`skill-north-writing: ${path} declares name "${parsed.frontmatter.name}"; it must match its folder "${folder}"`)
+    throw new HarnessError(`skill-north-writing: ${path} declares name "${parsed.frontmatter.name}"; it must match its folder "${folder}"`, 'NORTH_SKILL_CONFIG')
   }
   return { frontmatter: parsed.frontmatter, content: parsed.body.trim() }
 }
@@ -56,10 +57,10 @@ function parseSkill(raw: string, path: string, folder: string): { frontmatter: S
  */
 export function apply(ctx: Context, config: Config = {}): void {
   const assetRoot = config.assetRoot ?? fileURLToPath(new URL('../assets/', import.meta.url))
-  if (!isAbsolute(assetRoot)) throw new Error('skill-north-writing: assetRoot must be an absolute directory')
+  if (!isAbsolute(assetRoot)) throw new HarnessError('skill-north-writing: assetRoot must be an absolute directory', 'NORTH_SKILL_CONFIG')
   const userSkillRoot = config.userSkillRoot
   if (userSkillRoot !== undefined) {
-    if (!isAbsolute(userSkillRoot)) throw new Error('skill-north-writing: userSkillRoot must be an absolute directory')
+    if (!isAbsolute(userSkillRoot)) throw new HarnessError('skill-north-writing: userSkillRoot must be an absolute directory', 'NORTH_SKILL_CONFIG')
     ctx.inject(['webServer'], (scope) => {
       registerNorthSkillsRoute(scope, { userSkillRoot })
     })

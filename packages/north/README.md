@@ -23,6 +23,8 @@ This group holds the North (诺思) distribution: the brand occupants, the bundl
 | Package | Role | ctx key |
 |---|---|---|
 | [bundle](bundle/README.md) | Profile layer: brand, LAN model, office preset, permissions, no telemetry | — |
+| [dev-bundle](dev-bundle/README.md) | Model routing, coding presets and working files | — |
+| [skill-dev](skill-dev/README.md) | Bundled development skills | — |
 | [ui-brand](ui-brand/README.md) | Sidebar and hero brand occupants, and the icon pipeline | — |
 | [skill-writing](skill-writing/README.md) | Eleven bundled skills: office writing and report decks, charts, browser checks, web pages, and skill creation | — |
 

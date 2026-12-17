@@ -1,5 +1,6 @@
 /** North deployment environment: data home, telemetry opt-out, and machine routes and personal preferences. */
 
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir, networkInterfaces } from 'node:os'
 import { join, posix, win32 } from 'node:path'
@@ -76,14 +77,14 @@ export function parseNorthEnv(text: string): Record<string, string> {
 }
 
 /** Invalid North deployment or model header configuration; the desktop startup handler displays this failure. */
-export class NorthEnvironmentError extends Error {
+export class NorthEnvironmentError extends HarnessError {
   /**
    * @param variable - Environment variable with invalid configuration.
    * @param reason - Actionable diagnosis.
    * @param options - Underlying file or validation failure.
    */
   constructor(readonly variable: string, reason: string, options?: ErrorOptions) {
-    super(`north: ${variable}: ${reason}`, options)
+    super(`north: ${variable}: ${reason}`, 'NORTH_ENVIRONMENT', options)
     this.name = 'NorthEnvironmentError'
   }
 }

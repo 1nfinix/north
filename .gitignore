@@ -1,6 +1,7 @@
 CLAUDE.local.md
 .env
 apps/desktop/.env.windows
+apps/desktop/.env.linux
 apps/desktop/.env.macos
 apps/desktop/*.p12
 node_modules/
@@ -63,7 +64,7 @@ apps/desktop/resources/north.env
 /apps/desktop/resources/internal/north.env
 /apps/desktop/resources/test/north.env
 # Generated company-signed CUA release record.
-/packages/experimental/cua-macos/cua-helper.json
+/packages/computer-use/cua-macos/cua-helper.json
 
 # Node heap snapshots and fatal-error reports that the source launchers write to the repository root.
 /Heap.*.heapsnapshot
@@ -113,3 +114,6 @@ north.env.*
 /.github/workflows/weighted-approval-review-event.yml
 /.github/workflows/weighted-approval.yml
 /.github/workflows/windows-package.yml
+/.github/workflows/dsh-internal-release.yml
+/.github/workflows/dsh-linux-arm-runtime.yml
+/.github/workflows/linux-package.yml

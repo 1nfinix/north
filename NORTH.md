@@ -2,7 +2,7 @@
 
 North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT）的桌面应用，面向日常办公和软件开发。所有用户都能在 Agent 预设中选择编程预设；内网和外网新会话默认使用「办公助手」（`office`），开发环境默认使用「编程助手」（`standard`）。North 连接已配置的局域网 vLLM / OpenAI 兼容网关，也可在有网络与密钥时使用 DeepSeek 官方模型。
 
-- 稳定分支：`main`，基于上游 dsh v0.2.3-alpha.4（2026-12-07 合并 `upstream/master`）；上游远程名为 `upstream`。
+- 稳定分支为 `main`。本版本开发基线为上游 dsh v0.3.0-rc.3，上游远程名为 `upstream`。
 - North 技能与品牌代码位于 `packages/north/`；对上游文件的改动见下方清单，合并上游时逐项检查。
 - 保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；关于页写明「基于 DeepSeek Harness (MIT)」。
 - North 与原 North Dev 共用一个桌面应用和安装包。旧 `~/.north-dev/` 数据保留，统一版默认使用 `~/.north/`。

@@ -120,8 +120,8 @@ export function registerWorkspaceHygiene(ctx: Context, root: string, lanOnly: bo
       DSH_WORK: { description: 'Private temporary directory for scripts, previews and intermediate files. Never present files here.' },
       DSH_WORKSPACE: { description: 'Workspace for source files and final deliverables.' },
     },
-    resolve({ agent, environment }) {
-      if (environment !== undefined || !agent) return {}
+    resolve({ agent, host }) {
+      if (host !== undefined || !agent) return {}
       const { session } = agent
       const { workspaceRoot, mode } = ctx.sandboxPolicy.resolve({ session })
       const scratch = sessions.get(session)
@@ -169,7 +169,7 @@ export function registerWorkspaceHygiene(ctx: Context, root: string, lanOnly: bo
 
   // Shell tools snapshot the sandbox policy before collecting their environment.
   ctx.on('tools/execute', async (exec, next) => {
-    if (exec.environment === undefined && exec.agent) {
+    if (exec.host === undefined && exec.agent) {
       const { session } = exec.agent
       if (exec.name === 'bash' || exec.name === 'pwsh') prepare(session)
       const { workspaceRoot, mode } = ctx.sandboxPolicy.resolve({ session })
@@ -209,7 +209,7 @@ export function registerWorkspaceHygiene(ctx: Context, root: string, lanOnly: bo
   }
 
   ctx.on('tools/pre-execute', async (exec, next) => {
-    if (exec.environment !== undefined || !exec.agent || (exec.name !== 'present' && exec.name !== 'write' && exec.name !== 'apply_patch')) return next()
+    if (exec.host !== undefined || !exec.agent || (exec.name !== 'present' && exec.name !== 'write' && exec.name !== 'apply_patch')) return next()
     const session = exec.agent.session
     const { workspaceRoot } = ctx.sandboxPolicy.resolve({ session })
     const args = exec.arguments

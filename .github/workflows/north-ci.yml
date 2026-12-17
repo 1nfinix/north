@@ -102,6 +102,8 @@ jobs:
     name: node 24 / coverage
     timeout-minutes: 180
     env:
+      # Leave a CPU for the coordinator and timing-sensitive parser tests.
+      DSH_COVERAGE_MAX_WORKERS: '3'
       DSH_COVERAGE_TEST_TIMEOUT_MS: '90000'
       DSH_GATE_FAIL_FAST: '1'
     steps:

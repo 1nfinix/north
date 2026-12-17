@@ -460,15 +460,15 @@ describe('Hero chrome', () => {
   it('shows an owner headline instead of the default headline and preview badge', () => {
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={(() => null) as never} headline="Review demo #42" />)
     expect(view.getByText('Review demo #42')).toBeTruthy()
-    expect(view.queryByText('Into the Unknown')).toBeNull()
-    expect(view.queryByText('Preview')).toBeNull()
+    expect(view.queryByText('Keep work on course.')).toBeNull()
+    expect(view.queryByText('Internal')).toBeNull()
   })
 
   it('keeps the preview badge beside what a headline layer renders in place of the default headline', () => {
     const renderSlot = (key: string) => key === 'conversation.hero.headline' ? <span>Good morning</span> : null
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} standalone />)
-    expect(view.queryByText('Into the Unknown')).toBeNull()
-    expect(view.getByText('Preview').parentElement).toBe(view.getByText('Good morning').parentElement)
+    expect(view.queryByText('Keep work on course.')).toBeNull()
+    expect(view.getByText('Internal').parentElement).toBe(view.getByText('Good morning').parentElement)
   })
 
   it('keeps an owner headline out of the headline slot', () => {
@@ -748,13 +748,13 @@ describe('ConversationRoot resident composer', () => {
   it('passes the main home headline text to headline layers and keeps the preview badge beside them', () => {
     const b = mount(sessionSnapshotOf({ blank: true }))
     const headline = b.view.getByTestId('hero-headline')
-    expect(headline.textContent).toBe('探索未至之境')
-    expect(b.view.getByText('预览版').parentElement).toBe(headline.parentElement)
+    expect(headline.textContent).toBe('让工作不偏航')
+    expect(b.view.getByText('内部版').parentElement).toBe(headline.parentElement)
   })
 
   it('keeps an embedded home headline out of the headline slot', () => {
     const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { embedded: true })
-    expect(b.view.getByText('探索未至之境')).toBeTruthy()
+    expect(b.view.getByText('让工作不偏航')).toBeTruthy()
     expect(b.view.queryByTestId('hero-headline')).toBeNull()
     expect(b.slotCalls).not.toContain('conversation.hero.headline')
   })

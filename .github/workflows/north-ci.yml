@@ -5,7 +5,7 @@ name: North CI
 # this workflow runs the same gate aggregates on GitHub-hosted runners.
 on:
   push:
-    branches: ['codex/north-public-*']
+    branches: ['develop', 'codex/north-public-*']
   pull_request:
     branches: [main, develop, upstream-sync]
   workflow_dispatch:
@@ -22,6 +22,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  public-files:
+    runs-on: ubuntu-latest
+    name: North public files
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version-file: .node-version
+      - run: node scripts/north-public-files.mjs
+
+  upstream-report:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    name: North upstream report
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version-file: .node-version
+      - name: Compare public upstream without checking it out
+        run: |
+          git fetch --no-tags https://github.com/deepseek-ai/deepseek-harness.git refs/heads/master:refs/remotes/upstream/master
+          node scripts/north-upstream.ts --list > "$RUNNER_TEMP/north-report"
+          head -n 8 "$RUNNER_TEMP/north-report" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/north-report"
+
   static:
     runs-on: ubuntu-latest
     name: node 24 / static
@@ -52,9 +85,6 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-
-      - name: Check public deployment and workflow files
-        run: node scripts/north-public-files.mjs
 
       - name: Prepare upstream workflow fixtures
         run: node scripts/north-prepare-workflows.mjs

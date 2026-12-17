@@ -4,15 +4,13 @@ Follow the [root instructions](../AGENTS.md), the [documentation standard](../do
 
 ## Keep documentation content out of this tree
 
-`website/` owns only VitePress configuration, presentation assets, and the publication manifest. This file is the only maintained Markdown file in this subtree.
-
-Keep canonical prose and generated catalogs in their owning `docs/` tier, then expose selected pages through [docs.ts](docs.ts). Never add locale, route, API, or copied documentation trees such as `website/zh-CN/`, `website/en/`, or `website/api/`.
+Keep only VitePress configuration, presentation assets, the publication manifest and this Markdown file here. Expose canonical prose and generated catalogs from their owning `docs/` tier through [docs.ts](docs.ts). Do not copy locale, route, API or documentation trees here.
 
 The projector writes disposable Markdown to the ignored `website/.generated/` directory. Never edit or commit `.generated/`, `.cache/`, or `.dist/`.
 
 Production builds remove the configured output directory after VitePress resolves the site configuration and before it writes files. They reject output whose lexical path or nearest existing parent escapes the real site root, and unlink a link-shaped output instead of traversing its target. Raw-Markdown emission then treats files produced by that build as occupied and never overwrites them.
 
-The build also emits each route's raw-Markdown twin (with a parent-level alias per index route) and a root `llms.txt` index into `.dist/`, so a page's URL, minus any trailing slash, plus `.md` serves it as plain Markdown. Both derive from the publication manifest at build time; neither is ever a file in this tree.
+The manifest generates `.dist/llms.txt` and a Markdown twin per route (strip trailing slash, append `.md`), plus parent aliases for index routes.
 
 Run `pnpm docs:check` after changing this subtree; the gate rejects additional non-ignored Markdown under `website/`.
 

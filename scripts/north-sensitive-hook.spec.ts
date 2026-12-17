@@ -31,7 +31,7 @@ describe('North local sensitive hook', () => {
     expect(checkAddedLines(diff, ['marker'])).toEqual(['check.txt:2: 命中本机敏感词', 'check.txt:3: 命中本机敏感词'])
   })
 
-  it('checks content introduced only by a merge commit', () => {
+  it('checks content introduced only by a merge commit', async () => {
     const directory = repository()
     writeFileSync(join(directory, '.git/info/north-sensitive-patterns'), 'zz-fake-secret-zz\n')
     git(directory, 'config', 'user.name', 'North Hook Test')
@@ -48,18 +48,18 @@ describe('North local sensitive hook', () => {
     git(directory, 'add', 'check.txt')
     git(directory, 'commit', '-qm', 'merge')
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
-    expect(checkSensitiveHook(directory, 'pre-push', `refs/heads/main ${head} refs/heads/main ${base}\n`))
+    expect(await checkSensitiveHook(directory, 'pre-push', `refs/heads/main ${head} refs/heads/main ${base}\n`))
       .toEqual(['check.txt:1: 命中本机敏感词'])
   })
 
-  it('rejects a staged added literal without printing it', () => {
+  it('rejects a staged added literal without printing it', async () => {
     const directory = repository()
     const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: directory, encoding: 'utf8' }).trim()
     mkdirSync(join(directory, commonDir, 'info'), { recursive: true })
     writeFileSync(join(directory, commonDir, 'info/north-sensitive-patterns'), '# ignored-comment\nzz-fake-secret-zz\n')
     writeFileSync(join(directory, 'check.txt'), 'zz-fake-secret-zz\n')
     git(directory, 'add', 'check.txt')
-    const diagnostics = checkSensitiveHook(directory, 'staged')
+    const diagnostics = await checkSensitiveHook(directory, 'staged')
     expect(diagnostics).toEqual(['check.txt:1: 命中本机敏感词'])
     expect(diagnostics.join(' ')).not.toContain('zz-fake-secret-zz')
     const run = spawnSync(join(process.cwd(), 'node_modules/.bin/tsx'), [join(import.meta.dirname, 'north-sensitive-hook.ts'), 'staged'], { cwd: directory, encoding: 'utf8' })
@@ -68,7 +68,7 @@ describe('North local sensitive hook', () => {
     expect(run.stderr).not.toContain('zz-fake-secret-zz')
   })
 
-  it('checks added lines in the pushed commit range', () => {
+  it('checks added lines in the pushed commit range', async () => {
     const directory = repository()
     const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: directory, encoding: 'utf8' }).trim()
     writeFileSync(join(directory, commonDir, 'info/north-sensitive-patterns'), 'zz-fake-secret-zz\n')
@@ -82,12 +82,12 @@ describe('North local sensitive hook', () => {
     git(directory, 'add', 'check.txt')
     git(directory, 'commit', '-qm', 'addition')
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
-    const diagnostics = checkSensitiveHook(directory, 'pre-push', `refs/heads/main ${head} refs/heads/main ${base}\n`)
+    const diagnostics = await checkSensitiveHook(directory, 'pre-push', `refs/heads/main ${head} refs/heads/main ${base}\n`)
     expect(diagnostics).toEqual(['check.txt:2: 命中本机敏感词'])
     expect(diagnostics.join(' ')).not.toContain('zz-fake-secret-zz')
   })
 
-  it('limits a new branch to commits absent from remote-tracking refs', () => {
+  it('limits a new branch to commits absent from remote-tracking refs', async () => {
     const directory = repository()
     const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: directory, encoding: 'utf8' }).trim()
     writeFileSync(join(directory, commonDir, 'info/north-sensitive-patterns'), 'zz-fake-secret-zz\n')
@@ -103,10 +103,10 @@ describe('North local sensitive hook', () => {
     git(directory, 'commit', '-qm', 'safe follow-up')
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
     const input = `refs/heads/new ${head} refs/heads/new ${'0'.repeat(40)}\n`
-    expect(checkSensitiveHook(directory, 'pre-push', input)).toEqual([])
+    expect(await checkSensitiveHook(directory, 'pre-push', input)).toEqual([])
   })
 
-  it('blocks a sensitive commit message without revealing its literal', () => {
+  it('blocks a sensitive commit message without revealing its literal', async () => {
     const directory = repository()
     const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: directory, encoding: 'utf8' }).trim()
     writeFileSync(join(directory, commonDir, 'info/north-sensitive-patterns'), 'zz-fake-secret-zz\n')
@@ -117,7 +117,7 @@ describe('North local sensitive hook', () => {
     git(directory, 'commit', '-qm', 'safe subject', '-m', 'zz-fake-secret-zz')
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
     const input = `refs/heads/new ${head} refs/heads/new ${'0'.repeat(40)}\n`
-    const diagnostics = checkSensitiveHook(directory, 'pre-push', input)
+    const diagnostics = await checkSensitiveHook(directory, 'pre-push', input)
     expect(diagnostics).toEqual([`${head.slice(0, 12)}: 提交信息命中本机敏感词`])
     const run = spawnSync(join(process.cwd(), 'node_modules/.bin/tsx'), [join(import.meta.dirname, 'north-sensitive-hook.ts'), 'pre-push'], { cwd: directory, input, encoding: 'utf8' })
     expect(run.status).toBe(1)
@@ -125,16 +125,34 @@ describe('North local sensitive hook', () => {
     expect(run.stderr).not.toContain('zz-fake-secret-zz')
   })
 
-  it('passes when the local list is missing', () => {
-    expect(checkSensitiveHook(repository(), 'staged')).toEqual(['north-sensitive-hook: 本机敏感词文件不存在，跳过检查'])
+  it('rejects an unreadable commit range instead of accepting an empty diff', async () => {
+    const directory = repository()
+    writeFileSync(join(directory, '.git/info/north-sensitive-patterns'), 'marker')
+    await expect(checkSensitiveHook(directory, 'pre-push', 'HEAD missing refs/heads/main absent'))
+      .rejects.toThrow('failed to read Git history')
   })
 
-  it('ignores comment lines', () => {
+  it('scans the entire added line after a bare carriage return before commit and push', async () => {
+    const directory = repository()
+    writeFileSync(join(directory, '.git/info/north-sensitive-patterns'), 'marker')
+    writeFileSync(join(directory, 'sample'), 'safe\rmarker\n')
+    git(directory, 'add', 'sample')
+    const expected = ['sample:1: 命中本机敏感词']
+    expect(await checkSensitiveHook(directory, 'staged')).toEqual(expected)
+    git(directory, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'first')
+    expect(await checkSensitiveHook(directory, 'pre-push', 'HEAD HEAD refs/heads/new 0000')).toEqual(expected)
+  })
+
+  it('passes when the local list is missing', async () => {
+    expect(await checkSensitiveHook(repository(), 'staged')).toEqual(['north-sensitive-hook: 本机敏感词文件不存在，跳过检查'])
+  })
+
+  it('ignores comment lines', async () => {
     const directory = repository()
     const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: directory, encoding: 'utf8' }).trim()
     writeFileSync(join(directory, commonDir, 'info/north-sensitive-patterns'), '# ignored-comment\n')
     writeFileSync(join(directory, 'check.txt'), 'ignored-comment\n')
     git(directory, 'add', 'check.txt')
-    expect(checkSensitiveHook(directory, 'staged')).toEqual([])
+    expect(await checkSensitiveHook(directory, 'staged')).toEqual([])
   })
 })

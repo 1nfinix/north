@@ -213,6 +213,10 @@ North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 
 `.node-version` 固定 North 的开发、CI 和桌面打包版本。更新上游后若根 `package.json` 的 Node 24 最低版本提高，同步更新此文件并运行 `scripts/north-ci-workflow.spec.ts`。macOS 和 Linux 可用 `scripts/north-pnpm` 代替 `pnpm`，例如 `scripts/north-pnpm exec node -v`。入口优先使用已安装的 `~/.local/share/north/node-v<版本>-<系统>-<架构>/bin`，否则检查当前 Node。版本不符会退出，不安装软件，也不改变当前终端。Windows 在运行 pnpm 前用本地版本管理器选择文件指定的版本。
 
+## 开发检查
+
+从 `develop` 创建主题分支，通过 PR 合入。推送到 `develop` 或向三个长期分支提出 PR 时会运行 North CI。`North public files` 独立检查 Git 索引中的部署文件和工作流。推送和手动运行还会只读获取上游 master，在任务摘要列出差异统计，完整路径清单保存在日志中。提交和推送钩子逐行读取 Git 输出，本机敏感词列表位于 Git 公共目录下的 `info/north-sensitive-patterns`，未配置时仅跳过本机词表检查。
+
 ## 合并上游
 
 以 `main` 为稳定分支，`develop` 集成开发变更，`upstream-sync` 用于合并公开上游。首次克隆请用 `git remote add upstream https://github.com/deepseek-ai/deepseek-harness.git` 登记上游。合并前先将同步分支快进至当前稳定版本。合并后把上游工作流的变更移入 `.github/upstream-workflows/`，只在 `.github/workflows/` 跟踪 North CI 和两个桌面打包工作流。检查 `git diff --cached --name-status`，避免无意启用上游发布和定时任务。本地执行上游测试前先在干净检出中运行 `node scripts/north-prepare-workflows.mjs`，冲突时先核对文件内容。通过合并请求将已验收的变更送入开发分支，再合入稳定分支。

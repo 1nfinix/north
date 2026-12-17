@@ -11,7 +11,10 @@ for (const path of paths) {
   if (path.startsWith('.github/workflows/') && !workflows.delete(path.slice('.github/workflows/'.length))) {
     throw new Error('Unexpected active workflow. Keep upstream workflows under .github/upstream-workflows.')
   }
-  if (path !== defaults && /(?:^|\/)(?:north\.env(?:[.-].*)?|\.env|north-audit[^/]*|03-output|\.north-releases)(?:\/|$)/iu.test(path)) {
+  if (/(?:^|\/)\.env(?:[.-].*)?$/iu.test(path) && !path.endsWith('.example')) {
+    throw new Error('Local environment file in the Git index.')
+  }
+  if (path !== defaults && /(?:^|\/)(?:north\.env(?:[.-].*)?|\.env|\.impeccable|north-audit[^/]*|03-output|\.north-releases)(?:\/|$)/iu.test(path)) {
     throw new Error('Private deployment or audit file in the Git index. Unstage it before publication.')
   }
 }

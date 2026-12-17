@@ -1,4 +1,5 @@
 /** North's local scratch inventory. Only the host writes the sibling ownership records. */
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { lstat, readdir, readFile } from 'node:fs/promises'
@@ -9,7 +10,11 @@ const recordName = /^([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-
 const defaults = { enabled: true, days: 7 }
 
 /** Only malformed regular settings files can be reset from the owner UI. */
-export class InvalidScratchSettings extends Error {}
+export class InvalidScratchSettings extends HarnessError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, 'NORTH_SCRATCH_SETTINGS', options)
+  }
+}
 
 function validSettings(value: unknown): value is typeof defaults {
   return !!value && typeof value === 'object' && 'enabled' in value && typeof value.enabled === 'boolean'
@@ -65,7 +70,7 @@ export class ScratchStore {
   /** Absolute managed directory with existing parent aliases resolved. */
   readonly root: string
   constructor(root: string, private readonly canRemove: (directory: string) => boolean) {
-    if (!isAbsolute(root)) throw new Error('North scratch requires an absolute directory')
+    if (!isAbsolute(root)) throw new HarnessError('North scratch requires an absolute directory', 'NORTH_SCRATCH_STORAGE')
     // Pin existing ancestors once. Never follow a link at the managed directory itself.
     let parent = dirname(root)
     while (dirname(parent) !== parent && !existsSync(parent)) parent = dirname(parent)
@@ -75,7 +80,7 @@ export class ScratchStore {
 
   private checkRoot(): void {
     if (realpathSync.native(this.root) !== this.root || !lstatSync(this.root).isDirectory()) {
-      throw new Error('North scratch directory must be a physical directory')
+      throw new HarnessError('North scratch directory must be a physical directory', 'NORTH_SCRATCH_STORAGE')
     }
   }
 
@@ -87,7 +92,7 @@ export class ScratchStore {
     if (!existsSync(this.root)) return defaults
     this.checkRoot()
     if (!existsSync(this.settings)) return defaults
-    if (!lstatSync(this.settings).isFile()) throw new Error('Invalid North scratch settings file')
+    if (!lstatSync(this.settings).isFile()) throw new HarnessError('Invalid North scratch settings file', 'NORTH_SCRATCH_STORAGE')
     const raw = readFileSync(this.settings, 'utf8')
     let saved: unknown
     try {
@@ -118,7 +123,7 @@ export class ScratchStore {
    */
   configure(settings: unknown): Promise<void> {
     return this.enqueue(() => {
-      if (!validSettings(settings)) throw new Error('Invalid North scratch settings')
+      if (!validSettings(settings)) throw new HarnessError('Invalid North scratch settings', 'NORTH_SCRATCH_STORAGE')
       mkdirSync(this.root, { recursive: true, mode: 0o700 })
       this.checkRoot()
       save(this.settings, { enabled: settings.enabled, days: settings.days })

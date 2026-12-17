@@ -1,5 +1,6 @@
 /** Desktop profile initialization and native recovery. */
 
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import {
   existsSync,
   fchmodSync,
@@ -70,20 +71,20 @@ function migrateProfileBundles(projectDir: string): void {
   try {
     raw = readFileSync(path, 'utf8')
   } catch (error) {
-    throw new Error(`desktop project: cannot read profile manifest ${path}`, { cause: error })
+    throw new HarnessError(`desktop project: cannot read profile manifest ${path}`, 'DESKTOP_PROFILE_MANIFEST', { cause: error })
   }
   let manifest: unknown
   try {
     manifest = JSON.parse(raw)
   } catch (error) {
-    throw new Error(`desktop project: cannot parse profile manifest ${path}`, { cause: error })
+    throw new HarnessError(`desktop project: cannot parse profile manifest ${path}`, 'DESKTOP_PROFILE_MANIFEST', { cause: error })
   }
   if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)
     || !('dsh' in manifest) || manifest.dsh === null || typeof manifest.dsh !== 'object' || Array.isArray(manifest.dsh)
     || !('profile' in manifest.dsh) || manifest.dsh.profile === null || typeof manifest.dsh.profile !== 'object' || Array.isArray(manifest.dsh.profile)
     || !('bundles' in manifest.dsh.profile) || !Array.isArray(manifest.dsh.profile.bundles)
     || !manifest.dsh.profile.bundles.every((bundle: unknown) => typeof bundle === 'string')) {
-    throw new Error(`desktop project: profile manifest ${path} must have a string array at dsh.profile.bundles`)
+    throw new HarnessError(`desktop project: profile manifest ${path} must have a string array at dsh.profile.bundles`, 'DESKTOP_PROFILE_MANIFEST')
   }
   const bundles: string[] = [...manifest.dsh.profile.bundles]
   let changed = false

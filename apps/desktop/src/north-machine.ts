@@ -1,4 +1,5 @@
 /** Trust checks for the administrator-owned desktop deployment. */
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import { execFileSync } from 'node:child_process'
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -69,20 +70,20 @@ export function readNorthMachineFile(directory: string, platform: NodeJS.Platfor
   const parent = dirname(directory)
   const ancestors = platform === 'darwin' ? [dirname(parent), parent] : [parent]
   for (const path of ancestors) {
-    if (!lstatSync(path).isDirectory()) throw new Error('Invalid North deployment parent')
+    if (!lstatSync(path).isDirectory()) throw new HarnessError('Invalid North deployment parent', 'NORTH_DEPLOYMENT_TRUST')
   }
   const folder = lstatSync(directory, { throwIfNoEntry: false })
   if (!folder) return undefined
   if (!folder.isDirectory() || ancestors.some(path => !trustedPath(path, true, platform))
-    || !trustedPath(directory, false, platform)) throw new Error('Untrusted North deployment directory')
+    || !trustedPath(directory, false, platform)) throw new HarnessError('Untrusted North deployment directory', 'NORTH_DEPLOYMENT_TRUST')
   const info = lstatSync(file, { bigint: true, throwIfNoEntry: false })
   if (!info) return undefined
-  if (!info.isFile() || info.nlink !== 1n || !trustedPath(file, false, platform)) throw new Error('Untrusted North deployment file')
+  if (!info.isFile() || info.nlink !== 1n || !trustedPath(file, false, platform)) throw new HarnessError('Untrusted North deployment file', 'NORTH_DEPLOYMENT_TRUST')
   const fd = openSync(file, constants.O_RDONLY | (platform === 'win32' ? 0 : constants.O_NOFOLLOW))
   try {
     const opened = fstatSync(fd, { bigint: true })
     if (opened.dev !== info.dev || opened.ino !== info.ino || opened.ctimeNs !== info.ctimeNs) {
-      throw new Error('North deployment changed while opening')
+      throw new HarnessError('North deployment changed while opening', 'NORTH_DEPLOYMENT_TRUST')
     }
     return readFileSync(fd, 'utf8')
   } finally {

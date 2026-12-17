@@ -232,9 +232,7 @@ it('mounts North with office defaults and development capabilities', async () =>
     expect(offered.filter(text => text.startsWith(name)).length, name).toBeGreaterThan(0)
   }
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: '设置', exact: true }).click()
-  await dialog.getByRole('button', { name: '插件管理', exact: true }).click()
-  await dialog.waitFor({ state: 'hidden' })
+  await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
   await page.locator('[data-plugin-panel]').getByRole('heading', { name: '内置插件配置', exact: true }).waitFor()
   expect(errors.pageErrors).toEqual([])
 })

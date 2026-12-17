@@ -143,7 +143,7 @@ async function ensureWindowlessConsole(api: Win32Bindings): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       helper.stdout.once('data', () => { resolve() })
       helper.once('error', reject)
-      helper.once('exit', (code) => { reject(new Error(`console helper exited early with code ${String(code)}`)) })
+      helper.once('exit', (code) => { reject(/* plain-error: the helper must remain alive until the console is attached */ new Error(`console helper exited early with code ${String(code)}`)) })
     })
     const selectors = [abi.STD_INPUT_HANDLE, abi.STD_OUTPUT_HANDLE, abi.STD_ERROR_HANDLE] as const
     const inherited = selectors.map(selector => api.getStdHandle(selector))

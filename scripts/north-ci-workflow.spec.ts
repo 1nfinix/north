@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import * as yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
+import { category } from './north-upstream.ts'
 import { gatesForMode } from './run-gates.ts'
 
 const root = resolve(import.meta.dirname, '..')
@@ -21,17 +22,21 @@ function steps(job: Record<string, unknown>): Record<string, unknown>[] {
 const scripts = (JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts
 
 describe('North CI', () => {
-  it('exports only the two North desktop packaging workflows', () => {
-    const excluded = new Set(readFileSync(resolve(root, '.north-public-exclude'), 'utf8').split(/\r?\n/u))
+  it('keeps only North CI and the two desktop workflows active', () => {
+    const excluded = new Set(readdirSync(resolve(root, '.github/upstream-workflows')))
     const workflows = readdirSync(resolve(root, '.github/workflows'))
-      .filter(file => /\.ya?ml$/iu.test(file) && !excluded.has(`.github/workflows/${file}`))
-    expect(workflows.sort()).toEqual(['north-macos-desktop.yml', 'north-windows-desktop.yml'])
+      .filter(file => /\.ya?ml$/iu.test(file) && !excluded.has(file))
+    expect(workflows.sort()).toEqual(['north-ci.yml', 'north-macos-desktop.yml', 'north-windows-desktop.yml'])
   })
 
-  it('runs on pull requests to north or manual dispatch, comparing archives against the pull request base', () => {
+  it('runs on pull requests to public branches or manual dispatch, comparing archives against the pull request base', () => {
     const workflow: unknown = yaml.load(readFileSync(resolve(root, '.github/workflows/north-ci.yml'), 'utf8'))
     if (!isRecord(workflow) || !isRecord(workflow.jobs)) throw new TypeError('North CI must define jobs')
-    expect(workflow.on).toEqual({ pull_request: { branches: ['north'] }, workflow_dispatch: null })
+    expect(workflow.on).toEqual({
+      push: { branches: ['codex/north-public-*'] },
+      pull_request: { branches: ['main', 'develop', 'upstream-sync'] },
+      workflow_dispatch: null,
+    })
     const job = workflow.jobs.static
     if (!isRecord(job)) throw new TypeError('North CI must define the static job')
     expect(job.env).toMatchObject({ NODE_OPTIONS: '--max-old-space-size=6144' })
@@ -69,8 +74,8 @@ describe('North CI', () => {
     if (!isRecord(job)) throw new TypeError('North Windows qualification must define the qualify job')
     expect(job['runs-on']).toBe('windows-latest')
     const jobSteps = steps(job)
-    const placeholderStep = jobSteps.find(step => step.name === 'Write packaged North placeholder')
-    expect(placeholderStep?.run).toContain("-Value '# Put real settings in %USERPROFILE%\\.north\\north.env; see north.env.example for variables.'")
+    const placeholderStep = jobSteps.find(step => step.name === 'Select external North defaults')
+    expect(placeholderStep?.run).toContain('apps/desktop/resources/north.env.external')
     expect(placeholderStep?.run).toContain('"NORTH_ENV_PATH=$path" | Out-File -FilePath $env:GITHUB_ENV -Append')
     expect(jobSteps.findIndex(step => step === placeholderStep)).toBeLessThan(jobSteps.findIndex(step => step.name === 'Check packaging configuration and toolchain'))
     const installerArtifact = jobSteps.find(step => step.name === 'Retain unsigned installer')
@@ -106,9 +111,8 @@ describe('North CI', () => {
     expect(job.strategy.matrix.include).toEqual([{ arch: 'arm64', runner: 'macos-latest' }, { arch: 'x64', runner: 'macos-15-intel' }])
     const jobSteps = steps(job)
     const runs = jobSteps.map(step => typeof step.run === 'string' ? step.run : '')
-    const placeholder = jobSteps.find(step => step.name === 'Write packaged North placeholder')
-    expect(placeholder?.run).toContain("'# Put real settings in ~/.north/north.env; see north.env.example for variables.'")
-    expect(placeholder?.run).toContain('NORTH_ENV_PATH=$RUNNER_TEMP/north.env')
+    const placeholder = jobSteps.find(step => step.name === 'Select external North defaults')
+    expect(placeholder?.run).toContain('NORTH_ENV_PATH=$GITHUB_WORKSPACE/apps/desktop/resources/north.env.external')
     expect(runs).toContain('pnpm run package:desktop:mac:${{ matrix.arch }}:unsigned -- --check')
     expect(runs).toContain('pnpm run package:desktop:mac:${{ matrix.arch }}:unsigned')
     expect(runs.findIndex(run => run.includes('NORTH_ENV_PATH='))).toBeLessThan(runs.findIndex(run => run.includes('-- --check')))
@@ -152,4 +156,30 @@ describe('North CI', () => {
     expect(command.slice(4).sort()).toEqual([...NORTH_WEB_TESTS].sort())
     for (const path of NORTH_WEB_TESTS) expect(existsSync(resolve(root, path)), path).toBe(true)
   })
+})
+
+it('pins every North job to the local Node version supported by the repository', () => {
+  const version = readFileSync(resolve(root, '.node-version'), 'utf8').trim()
+  const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { engines: { node: string } }
+  expect(manifest.engines.node.split(' ')[0]).toBe('^' + version)
+  for (const name of ['ci', 'macos-desktop', 'windows-desktop']) {
+    const workflow = yaml.load(readFileSync(resolve(root, '.github/workflows/north-' + name + '.yml'), 'utf8')) as {
+      jobs: Record<string, Record<string, unknown>>
+    }
+    const setup = Object.values(workflow.jobs).flatMap(steps).filter(step => String(step.uses).startsWith('actions/setup-node@'))
+    expect(setup).toHaveLength(name === 'ci' ? 4 : 1)
+    for (const step of setup) {
+      expect(step.with).toMatchObject({ 'node-version-file': '.node-version' })
+      expect(step.with).not.toHaveProperty('node-version')
+    }
+  }
+})
+
+it('separates manual runtime changes from tests, generated files and North packages', () => {
+  expect(category('packages/core/agent/src/index.ts')).toBe('运行时代码')
+  expect(category('apps/desktop/src/north-env.ts')).toBe('North 自有')
+  expect(category('packages/north/bundle/tests/composition.spec.ts')).toBe('测试与快照')
+  expect(category('packages/extensions/cordis-client-runner/src/client/slot-catalog.ts')).toBe('生成文件与锁文件')
+  expect(category('packages/llm/llm/README.md')).toBe('文档')
+  expect(category('apps/web/tsconfig.json')).toBe('其他源码与配置')
 })

@@ -35,6 +35,8 @@ Authentication resolution asks [`ctx.deepseekAuth`](../../account/deepseek-auth/
     apiKeyEnv: DEEPSEEK_API_KEY
 ```
 
+North external and development deployments check the resolved endpoint before model admission and authorization. Only `https://api.deepseek.com/anthropic` with an optional trailing slash is accepted. Clear the custom Base URL on `INVALID_CONFIG`.
+
 The endpoint and credential reference come from one configuration resolution. In-flight requests retain that snapshot; subsequent updates affect subsequent calls. Account login state cannot change this route’s credential. For a destination at another origin, or a URL that embeds credentials, `ctx.deepseekAuth` releases no key and does not read the credential store.
 
 `models` is an independently configurable catalog for this provider; defaults and protocol capabilities come from the shared transport. While `models` equals the built-in catalog and the Messages origin is the official API, `https://api.deepseek.com`, the route serves the official `GET https://api.deepseek.com/models` listing instead. Listing requests carry the API key in `x-api-key` and the harness `User-Agent`, and reject redirects; without an API key the route requests nothing. Any other endpoint, including one named by `baseURL` or `$DEEPSEEK_BASE_URL`, serves `models` and requests no listing. Discovery does not probe inference endpoints.

@@ -166,7 +166,7 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-skill': [
     'BUNDLED_SKILL_RANK', 'escapeText', 'isModelInvocable', 'isSkillName', 'isUserInvocable', 'renderSkillContent',
   ],
-  '@deepseek-ai/dsh-skill-filesystem': ['FileSystemSkillProvider'],
+  '@deepseek-ai/dsh-skill-filesystem': ['FileSystemSkillProvider', 'parseSkillFrontmatter'],
   '@deepseek-ai/dsh-spill-local': [
     'DEFAULT_ROOT_PREFIX', 'discoverDefaultRoots', 'encodeSegment', 'isErrno', 'privateRoot', 'saveTextFile',
     'sessionDir', 'sweepSpillRoots',

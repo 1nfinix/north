@@ -18,6 +18,8 @@ Publish retained Desktop packages, change an existing release's rollout percenta
 
 ## Use this package
 
+Retained North installers and update payloads use the prefix `north-` followed by the version and target. Rollout and website publication check these filenames against the retained manifest.
+
 Use [Publish Desktop](../../.github/workflows/desktop-publish.yml) for initial publication and [Rollout & Website](../../.github/workflows/desktop-rollout.yml) for an already published version. The workflows own operator inputs, runner routing, credentials, and approval steps. Rollout installs only this workspace's production dependencies with lifecycle scripts disabled; invoke its entrypoints with Node from this package directory to avoid pnpm's automatic dependency repair.
 
 The dependency-free preflights run before installation. Their executable regression check is:

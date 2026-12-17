@@ -26,6 +26,24 @@ export async function qualifyUpdateDialogs(root, fixture) {
   const locale = resolveDesktopLocale('zh-CN')
   const messages = locale.messages
   const screenshots = []
+  async function capture(contents, name) {
+    // Occluded runner windows can suspend animation frames even after the DOM is ready.
+    contents.setBackgroundThrottling(false)
+    await contents.executeJavaScript(`(async () => {
+      await document.fonts.ready
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const animations = document.getAnimations().filter(animation =>
+        animation.effect && Number.isFinite(animation.effect.getComputedTiming().endTime))
+      await Promise.all(animations.map(animation => animation.finished))
+      await new Promise(resolve => requestAnimationFrame(resolve))
+    })()`)
+    const image = await contents.capturePage().catch(error => {
+      throw new Error(`Update dialog capture failed for ${name}`, { cause: error })
+    })
+    assert.ok(!image.isEmpty(), `Empty update dialog screenshot: ${name}`)
+    await writeFile(join(root, name), image.toPNG())
+    screenshots.push(name)
+  }
   protocol.handle('dsh-app', async request => {
     const name = new URL(request.url).pathname.slice(1)
     assert.ok(['design-platform.css', 'shell-theme.js', 'update-dialog.html', 'update-dialog.js', 'update-dialog.css', 'update-close.svg'].includes(name))
@@ -77,8 +95,7 @@ export async function qualifyUpdateDialogs(root, fixture) {
         document.activeElement.textContent`), options.buttons.at(-1))
       await window.webContents.executeJavaScript("document.getElementById('dialog').focus()")
       const name = active ? 'update-active-tasks.png' : 'update-ready.png'
-      await writeFile(join(root, name), (await window.webContents.capturePage()).toPNG())
-      screenshots.push(name)
+      await capture(window.webContents, name)
       const closed = once(window.webContents, 'destroyed', { signal: AbortSignal.timeout(10_000) })
       if (active) {
         await window.webContents.executeJavaScript("setTimeout(() => document.querySelector('.primary').click(), 0); undefined")
@@ -113,8 +130,7 @@ export async function qualifyUpdateDialogs(root, fixture) {
         })()`), true)
       }
       const name = expanded ? 'update-error-expanded.png' : 'update-error-collapsed.png'
-      await writeFile(join(root, name), (await errorWindow.webContents.capturePage()).toPNG())
-      screenshots.push(name)
+      await capture(errorWindow.webContents, name)
     }
     assert.deepEqual(f.installations, [[true, true]])
     errorWindow.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
@@ -144,9 +160,7 @@ export async function qualifyUpdateDialogs(root, fixture) {
         const closedNotice = once(noticeWindow.webContents, 'destroyed', { signal: AbortSignal.timeout(10_000) })
         if (confirm) {
           const name = 'background-close-confirmation.png'
-          await noticeWindow.webContents.executeJavaScript(`Promise.all(document.getAnimations().map(animation => animation.finished))`)
-          await writeFile(join(root, name), (await noticeWindow.webContents.capturePage()).toPNG())
-          screenshots.push(name)
+          await capture(noticeWindow.webContents, name)
           await noticeWindow.webContents.executeJavaScript("setTimeout(() => document.querySelector('.primary').click(), 0); undefined")
           await hidden.promise
         } else noticeWindow.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })

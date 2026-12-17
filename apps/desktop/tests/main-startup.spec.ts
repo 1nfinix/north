@@ -370,6 +370,9 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     return encoding === undefined ? original.readFile(path) : original.readFile(path, encoding)
   }) }
 })
+// Simulated platforms must not inherit the host machine's deployment or filesystem layout.
+vi.mock('../src/north-machine.ts', () => ({ readNorthMachineFile: () => undefined }))
+
 vi.mock('../src/login-shell-environment.ts', async importOriginal => ({
   ...await importOriginal<typeof import('../src/login-shell-environment.ts')>(),
   readDesktopLoginShellEnvironment: harness.loginShell,

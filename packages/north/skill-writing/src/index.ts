@@ -13,8 +13,6 @@ import { NORTH_WRITING_PROVIDER, SKILL_NAMES } from './shared.ts'
 
 export type * from './shared.ts'
 
-export { NORTH_WRITING_PROVIDER, SKILL_NAMES }
-
 /** Writing skill resource location and the user skill folder the settings section lists. */
 export interface Config {
   /** Absolute assets directory containing skill folders; defaults to packaged assets. */

@@ -25,7 +25,7 @@ describe('north skills section apply', () => {
     expect(inject).toEqual(['slots', 'locale'])
   })
 
-  it('registers one Skills section whose face reaches the Host routes, and removes it on dispose', async () => {
+  it('registers the skills and temporary files sections and removes both on dispose', async () => {
     const { ctx, slots, locale } = await bench()
     const fiber = ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
@@ -53,6 +53,12 @@ describe('north skills section apply', () => {
     target = undefined
     await face.load()
     expect(fetch.mock.calls.slice(2).map(call => call[0])).toEqual(['north-skills?workspace=%2Fw%2Fdefault', 'north-skills'])
+
+    const files = slots.entries('settings.section')[1]!
+    expect(files.options).toMatchObject({ id: 'north-workspace-files', order: 26 })
+    expect(resolveSlotLabel(files.options.label)).toBe('临时文件')
+    const readFiles: () => Pick<NorthSkillsSectionInjected, 'open'> = files.inject as never
+    expect(readFiles().open).toBe(face.open)
 
     await fiber.dispose()
     expect(slots.entries('settings.section')).toEqual([])

@@ -4,6 +4,9 @@
 
 pre-commit:
   jobs:
+    - name: North public files
+      run: node scripts/north-public-files.mjs
+
     - name: North local sensitive words
       run: node_modules/.bin/tsx scripts/north-sensitive-hook.ts staged
 

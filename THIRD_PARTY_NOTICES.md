@@ -109,6 +109,8 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`d3-time`](https://github.com/d3/d3-time) | ISC |
 | [`diff`](https://github.com/kpdecker/jsdiff) | BSD-3-Clause |
 | [`dompurify`](https://github.com/cure53/DOMPurify) | (MPL-2.0 OR Apache-2.0) |
+| [`dsh-better-sidebar`](https://github.com/omdsh-dev/DSH-better-sidebar) | MIT |
+| [`echarts`](https://github.com/apache/echarts) | Apache-2.0 |
 | [`electron-updater`](https://github.com/electron-userland/electron-builder) | MIT |
 | [`eslint-scope`](https://github.com/eslint/js) | BSD-2-Clause |
 | [`eslint-visitor-keys`](https://github.com/eslint/js) | Apache-2.0 |
@@ -199,6 +201,12 @@ pnpm applies local patches to the following packages at install time, so shipped
 - `mdast-util-gfm-autolink-literal@2.0.1` — [`patches/mdast-util-gfm-autolink-literal@2.0.1.patch`](patches/mdast-util-gfm-autolink-literal@2.0.1.patch)
 - `micromark-extension-gfm-autolink-literal@2.1.0` — [`patches/micromark-extension-gfm-autolink-literal@2.1.0.patch`](patches/micromark-extension-gfm-autolink-literal@2.1.0.patch)
 - `node-pty@1.2.0-beta.15` — [`patches/node-pty@1.2.0-beta.15.patch`](patches/node-pty@1.2.0-beta.15.patch)
+
+## Anthropic skills adapted for North
+
+Parts of the North [frontend-page skill](packages/north/skill-writing/assets/frontend-page/SKILL.md) are adapted from Anthropic, PBC's [frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design), under Apache-2.0. The adapted guidance is distributed with the [Apache-2.0 license](packages/north/skill-writing/assets/frontend-page/LICENSE.txt).
+
+Parts of the North [skill-creator skill](packages/north/skill-writing/assets/skill-creator/SKILL.md) are adapted from Anthropic, PBC's [skill-creator skill](https://github.com/anthropics/skills/tree/main/skills/skill-creator), under Apache-2.0. The adapted guidance is distributed with the [Apache-2.0 license](packages/north/skill-writing/assets/skill-creator/LICENSE.txt).
 
 ## Chrome DevTools frontend
 

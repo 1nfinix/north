@@ -135,7 +135,7 @@ describe('desktop upload plan', () => {
           expect(request.method).toBe('PUT')
           expect(request.path).toBe(`/${artifact.key}`)
           expect(request.body).toEqual(await readFile(artifact.path))
-          expect(request.headers['content-disposition']).toBe(`attachment; filename="deepseek-harness-1.2.3-${target}.${target === 'win-x64' ? 'exe' : 'dmg'}"`)
+          expect(request.headers['content-disposition']).toBe(`attachment; filename="north-1.2.3-${target}.${target === 'win-x64' ? 'exe' : 'dmg'}"`)
           expect(JSON.parse(await readFile(join(directory, 'result.json'), 'utf8'))).toMatchObject({
             success: true, confirmedPuts: 1, publicReadback: 'not-performed',
           })
@@ -158,7 +158,7 @@ describe('desktop upload plan', () => {
     expect(plan.artifacts[0]).toMatchObject({
       path: join(paths.artifactsRoot, 'north-1.2.3-alpha.4-win-x64.exe'),
       key: 'desktop/dsh-latest-windows-x64.exe', channelMetadata: false,
-      contentDisposition: 'attachment; filename="deepseek-harness-1.2.3-alpha.4-win-x64.exe"',
+      contentDisposition: 'attachment; filename="north-1.2.3-alpha.4-win-x64.exe"',
     })
   })
 
@@ -366,15 +366,15 @@ describe('desktop upload plan', () => {
       environment: { ...stablePaths.environment, DSH_DESKTOP_UPDATE_CHANNEL: 'nightly' },
     })
     expect(toNightly.artifacts.map(artifact => artifact.key)).toEqual([
-      'dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.dmg',
-      'dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.zip',
-      'dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.zip.blockmap',
+      'dsh-desk/bin/mac-arm64/north-1.2.3-rc.1-mac-arm64.dmg',
+      'dsh-desk/bin/mac-arm64/north-1.2.3-rc.1-mac-arm64.zip',
+      'dsh-desk/bin/mac-arm64/north-1.2.3-rc.1-mac-arm64.zip.blockmap',
       'dsh-desk/feeds/mac-arm64/nightly-mac.yml',
     ])
     expect(load(toNightly.artifacts[3]!.contents!)).toMatchObject({
       version: '1.2.3-rc.1',
       stagingPercentage: 25,
-      files: [{ url: 'https://download.deepseek.com/dsh-desk/bin/mac-arm64/deepseek-harness-1.2.3-rc.1-mac-arm64.zip' }],
+      files: [{ url: 'https://download.deepseek.com/dsh-desk/bin/mac-arm64/north-1.2.3-rc.1-mac-arm64.zip' }],
     })
     await expect(createDesktopUploadPlan('mac-arm64', {
       ...stablePaths,

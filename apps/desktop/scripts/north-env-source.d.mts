@@ -1,10 +1,6 @@
 /**
- * Select an existing North settings file for Desktop packaging.
+ * Select the external-only settings file for every North installer.
  * @param env - Packaging environment.
- * @param sources - Candidate files; defaults to the Desktop resources directory.
- * @returns Existing source file path.
+ * @returns Validated settings file.
  */
-export function resolveNorthEnvSource(
-  env?: NodeJS.ProcessEnv,
-  sources?: { localFile: string; exampleFile: string },
-): string
+export function resolveNorthEnvSource(env?: NodeJS.ProcessEnv): string

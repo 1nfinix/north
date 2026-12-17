@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { desktopCiVersion } from '../scripts/desktop-ci-version.mjs'
 import { desktopBuildVersionPrefix } from '../scripts/desktop-build-version.mjs'
@@ -26,6 +27,7 @@ it.each([['stable', 'arm64'], ['stable', 'x64'], ['develop', 'arm64'], ['develop
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
   const version = `${desktopBuildVersionPrefix(manifest.version)}20261103.1`
   const config = createElectronBuilderConfig({
+    NORTH_ENV_PATH: fileURLToPath(new URL('../resources/north.env.external', import.meta.url)),
     DSH_DESKTOP_APP_ID: 'com.example.channel-test',
     DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
     DSH_DESKTOP_UPDATE_CHANNEL: channel,
@@ -43,6 +45,7 @@ it.each(['stable', 'develop', 'nightly'] as const)('accepts a %s prerelease in a
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
   const version = `${desktopBuildVersionPrefix(manifest.version)}20261103.1`
   const config = createElectronBuilderConfig({
+    NORTH_ENV_PATH: fileURLToPath(new URL('../resources/north.env.external', import.meta.url)),
     DSH_DESKTOP_APP_ID: 'com.example.channel-test',
     DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
     DSH_DESKTOP_UPDATE_CHANNEL: channel,

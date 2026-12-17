@@ -275,8 +275,8 @@ describe('candidates: sessionId addressing', () => {
     await expect(names('de')).resolves.toEqual(['deploy', 'code-review'])
     await expect(names('REV')).resolves.toEqual(['code-review'])
     await expect(names('zzz')).resolves.toEqual([])
-    // Descriptions do not match: 'flow' appears only in descriptions.
-    await expect(names('flow')).resolves.toEqual([])
+    // All three descriptions match in host order.
+    await expect(names('flow')).resolves.toEqual(['commit-helper', 'code-review', 'deploy'])
   })
 
   it('appends description substring matches after name matches, in host order', async () => {

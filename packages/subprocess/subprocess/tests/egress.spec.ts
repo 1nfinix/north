@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import type { AddressInfo } from 'node:net'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearedProxyEnv, installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
 import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { scrubbedParentEnv } from '../src/index.ts'
@@ -146,4 +146,20 @@ describe('child process egress', () => {
   it('adds nothing when no proxy is active', () => {
     expect(scrubbedParentEnv().NODE_USE_ENV_PROXY).toBeUndefined()
   })
+})
+
+it('keeps expanded North headers and identity variables out of child processes', () => {
+  const names = ['NORTH_LLM_HEADERS', 'NORTH_LLM2_HEADERS', 'NORTH_LLM3_HEADERS', 'NORTH_LLM4_HEADERS',
+    'north_user_id', 'NORTH_MAC_ID', 'NORTH_CUSTOM', 'NORTH_LLM_API_KEY']
+  try {
+    for (const name of names) vi.stubEnv(name, 'fixture-only')
+    vi.stubEnv('PUBLIC_NORTH_TEST', 'ok')
+    const output = execFileSync(process.execPath, ['-e',
+      'console.log(Object.keys(process.env).some(k => /^north_/i.test(k)), process.env.PUBLIC_NORTH_TEST)',
+    ], { env: scrubbedParentEnv(), encoding: 'utf8' })
+    expect(output.trim()).toBe('false ok')
+    expect(process.env.NORTH_LLM_HEADERS).toBe('fixture-only')
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })

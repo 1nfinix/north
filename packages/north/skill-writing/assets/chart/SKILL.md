@@ -21,8 +21,8 @@ description: 根据表格、数字或文档中的数据制作图表：选择合�
 
 ## 做法
 
-1. 取得 Python（有 `load_workspace_dependencies` 工具时用它，没有时用电脑上已有的 `python3` 或 `python`），用 pandas 整理数据；没有 pandas 时用 Python 自带的 `csv` 模块；把整理后的数据另存一份 CSV 放在工作区，便于核对。
-2. 交互式 HTML：把本技能目录下的 `echarts.min.js` 复制到工作区（与 HTML 同一文件夹），HTML 用 `<script src="echarts.min.js"></script>` 引用；需要单个文件时把它的内容内联进 `<script>`。不要引用 CDN 或任何外网地址，内网电脑可能无法联网。
+1. 取得 Python（有 `load_workspace_dependencies` 工具时用它，没有时用电脑上已有的 `python3` 或 `python`），用 pandas 整理数据；没有 pandas 时用 Python 自带的 `csv` 模块；核对用的 CSV 存在 DSH_WORK，用户要求时才将它交付到工作区。
+2. 交互式 HTML：仅供截图的 HTML 和依赖放在 DSH_WORK。交付多文件网页时，把本技能目录下的 `echarts.min.js` 复制到 HTML 所在目录，HTML 用 `<script src="echarts.min.js"></script>` 引用；需要单个文件时把它的内容内联进 `<script>`。不要引用 CDN 或任何外网地址，内网电脑可能无法联网。
 3. 图表要素：中文标题说明结论或问题，坐标轴写名称和单位，数值保留一致的小数位，图例只在多个系列时出现，提示框显示精确数值。
 4. 颜色克制：单系列用一种颜色；需要强调时只把重点数据换成强调色，其余用灰色。不要依赖红绿区分含义。
 5. 字体用系统字体栈：`"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif`。

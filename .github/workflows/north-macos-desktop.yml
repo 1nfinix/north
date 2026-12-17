@@ -1,7 +1,6 @@
 name: North Desktop · macOS unsigned package
 
-# Public builds contain only a comment in north.env. Administrators keep real settings
-# in ~/.north/north.env on each Mac; unsigned packaging needs no .env.macos.
+# Only external defaults enter the installer. Machine settings stay outside the repository.
 # Run it from the Actions page or by pushing a change to this file.
 on:
   workflow_dispatch:
@@ -14,6 +13,7 @@ permissions:
   contents: read
 
 env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
   DSH_TELEMETRY_DISABLED: '1'
 
 concurrency:
@@ -46,7 +46,7 @@ jobs:
 
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '24'
+          node-version-file: .node-version
 
       - name: Check build host
         run: |
@@ -57,10 +57,12 @@ jobs:
       - name: Install (immutable)
         run: pnpm install --frozen-lockfile
 
-      - name: Write packaged North placeholder
+      - name: Select external North defaults
         run: |
-          printf '%s\n' '# Put real settings in ~/.north/north.env; see north.env.example for variables.' > "$RUNNER_TEMP/north.env"
-          echo "NORTH_ENV_PATH=$RUNNER_TEMP/north.env" >> "$GITHUB_ENV"
+          echo "NORTH_ENV_PATH=$GITHUB_WORKSPACE/apps/desktop/resources/north.env.external" >> "$GITHUB_ENV"
+
+      - name: Check North deployment literals
+        run: pnpm run verify-north-addresses
 
       - name: Check packaging configuration and toolchain
         run: pnpm run package:desktop:mac:${{ matrix.arch }}:unsigned -- --check

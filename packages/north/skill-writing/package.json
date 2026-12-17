@@ -50,7 +50,10 @@
     "assets/ppt-report/scripts/*.py",
     "assets/ppt-report/references/*.md",
     "assets/ppt-report/assets/default-template.pptx",
-    "lib/types/**/*.d.ts"
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
   ],
   "license": "MIT",
   "peerDependencies": {

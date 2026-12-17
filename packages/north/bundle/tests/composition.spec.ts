@@ -71,7 +71,7 @@ describe('North bundle layer', () => {
   it('mounts the preinstalled sidebar from the pinned dependency', () => {
     const row = north.flatMap(patch => patch.insert ?? []).find(entry => entry.id === 'better-sidebar')
     expect(row?.name).toBe('dsh-better-sidebar')
-    expect(manifest.dependencies['dsh-better-sidebar']).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(manifest.dependencies['dsh-better-sidebar']).toMatch(/^\d+\.\d+\.\d+(?:-alpha\.\d+)?$/)
   })
 
   it('mounts a headless Playwright browser for North Sessions', () => {

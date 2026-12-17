@@ -1,10 +1,11 @@
-/** North deployment environment: data home, telemetry opt-out, and user and packaged model files. */
+/** North deployment environment: data home, telemetry opt-out, and machine routes and personal preferences. */
 
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir, networkInterfaces } from 'node:os'
 import { join, posix, win32 } from 'node:path'
+import { readNorthMachineFile } from './north-machine.ts'
 
-/** Name of the user configuration file and the packaged fallback file. */
+/** Name of the user and machine configuration files. */
 export const NORTH_ENV_FILE = 'north.env'
 
 /** Proxy variables that, when any is already set, leave the proxy choice to the user. */
@@ -74,35 +75,95 @@ export function parseNorthEnv(text: string): Record<string, string> {
   return variables
 }
 
-/** Invalid North model header configuration; the desktop startup handler displays this failure. */
+/** Invalid North deployment or model header configuration; the desktop startup handler displays this failure. */
 export class NorthEnvironmentError extends Error {
   /**
    * @param variable - Environment variable with invalid configuration.
    * @param reason - Actionable diagnosis.
+   * @param options - Underlying file or validation failure.
    */
-  constructor(readonly variable: string, reason: string) {
-    super(`north: ${variable}: ${reason}`)
+  constructor(readonly variable: string, reason: string, options?: ErrorOptions) {
+    super(`north: ${variable}: ${reason}`, options)
     this.name = 'NorthEnvironmentError'
   }
 }
 
+/** Machine-level location shared by all local accounts.
+ * @param platform - Desktop operating system.
+ * @returns Fixed directory independent of the launching user's environment.
+ */
+export function northMachineDirectory(platform: NodeJS.Platform): string {
+  if (platform === 'darwin') return '/Library/Application Support/North'
+  if (platform === 'win32') return 'C:\\ProgramData\\North'
+  return '/etc/north'
+}
+
+function machineSettings(directory: string): Record<string, string> {
+  const file = join(directory, NORTH_ENV_FILE)
+  let text
+  try {
+    text = readNorthMachineFile(directory)
+  } catch (error) {
+    throw new NorthEnvironmentError(file, '无法验证系统配置。请管理员检查目录和文件的所有者、写权限及链接。', { cause: error })
+  }
+  if (text === undefined) return { NORTH_ENVIRONMENT: 'external', NORTH_LAN_ONLY: '0' }
+  const keys = new Set<string>()
+  for (const line of text.split(/\r?\n/u)) {
+    if (!line.trim() || line.trimStart().startsWith('#')) continue
+    const key = /^\s*(NORTH_[A-Z0-9_]+|DEEPSEEK_API_KEY)\s*=/u.exec(line)?.[1]
+    if (!key || keys.has(key)) throw new NorthEnvironmentError(file, 'invalid or duplicate setting')
+    keys.add(key)
+  }
+  const settings = parseNorthEnv(text)
+  if (settings.NORTH_ENVIRONMENT === 'test') settings.NORTH_ENVIRONMENT = 'development'
+  const mode = settings.NORTH_ENVIRONMENT
+  if (mode !== 'external' && mode !== 'internal' && mode !== 'development') {
+    throw new NorthEnvironmentError(file, 'NORTH_ENVIRONMENT must be external, internal or development')
+  }
+  const internal = mode === 'internal'
+  const gateways = Object.keys(settings).some(key => /^NORTH_LLM[2-4]?_BASE_URL$/u.test(key) && settings[key])
+  if (settings.NORTH_LAN_ONLY !== (internal ? '1' : '0') || internal !== gateways
+    || (internal ? keys.has('DEEPSEEK_API_KEY') : [...keys].some(key => key.startsWith('NORTH_LLM')))) {
+    throw new NorthEnvironmentError(file, 'model settings conflict with NORTH_ENVIRONMENT')
+  }
+  return settings
+}
+
+function isMachineRoute(key: string): boolean {
+  return /^(?:NORTH_(?:ENVIRONMENT|LAN_ONLY|DEV_EDITION|LLM[2-4]?_(?:BASE_URL|PINNED_URL))|DEEPSEEK_BASE_URL)$/iu.test(key)
+}
+
 /**
- * Fill unset variables before the Desktop resolves its paths and starts the Host.
- * Existing environment variables take precedence over `<DSH_HOME>/north.env`,
- * which takes precedence over the packaged `resources/north.env`. Either file
- * may be absent; other read failures are warned and loading continues.
+ * Use the machine's model routes with the Host's login-shell credentials and settings.
+ * @param environment - Merged Host environment.
+ * @param machine - Desktop environment after resolving the machine configuration.
+ * @returns A Host environment with the same deployment as Desktop.
+ */
+export function northHostEnvironment(environment: NodeJS.ProcessEnv, machine: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const host = { ...environment }
+  for (const key of new Set([...Object.keys(host), ...Object.keys(machine)])) {
+    if (!isMachineRoute(key)) continue
+    if (machine[key] === undefined) Reflect.deleteProperty(host, key)
+    else host[key] = machine[key]
+  }
+  return host
+}
+
+/**
+ * Select a single deployment before the Desktop starts the Host. Only a missing machine file defaults to external.
+ * Personal credentials and browser preferences cannot select routes or change the preset.
  * When `NORTH_PROXY` and `NORTH_PROXY_NETWORK` are both set, no proxy variable is
  * already present, and a local IPv4 address starts with `NORTH_PROXY_NETWORK`,
  * `HTTP_PROXY` and `HTTPS_PROXY` become `NORTH_PROXY`; other machines connect directly.
- * @param resourcesDir - Directory holding the packaged fallback file: `process.resourcesPath` when packaged.
+ * @param directory - System configuration directory, shared across users.
  * @param env - Environment to complete; defaults to the process environment.
  * @param interfaces - Local network interfaces; read from the operating system when needed.
  * @param platform - Platform used to find a browser after loading both files.
  * @param browserExists - Browser executable existence check.
- * @throws NorthEnvironmentError when a model header object or referenced variable is invalid.
+ * @throws NorthEnvironmentError when the deployment cannot be trusted or model settings are invalid.
  */
 export function applyNorthEnvironment(
-  resourcesDir: string,
+  directory: string = northMachineDirectory(process.platform),
   env: NodeJS.ProcessEnv = process.env,
   interfaces?: ReturnType<typeof networkInterfaces>,
   platform: NodeJS.Platform = process.platform,
@@ -110,17 +171,22 @@ export function applyNorthEnvironment(
 ): void {
   env.DSH_HOME ??= join(homedir(), '.north')
   env.DSH_TELEMETRY_DISABLED ??= '1'
-  for (const directory of [env.DSH_HOME, resourcesDir]) {
-    let text: string | undefined
-    try {
-      text = readFileSync(join(directory, NORTH_ENV_FILE), 'utf8')
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('north: cannot read north.env', error)
-    }
-    if (text !== undefined) {
-      for (const [key, value] of Object.entries(parseNorthEnv(text))) env[key] ??= value
-    }
+  const machine = machineSettings(directory)
+  const internal = machine.NORTH_ENVIRONMENT === 'internal'
+  const controlled = (key: string) => isMachineRoute(key)
+    || (!internal && /^NORTH_(?:LLM|PROXY)/iu.test(key)) || (internal && /^DEEPSEEK_/iu.test(key))
+  for (const key of Object.keys(env)) {
+    if (controlled(key)) Reflect.deleteProperty(env, key)
   }
+  const userFile = join(env.DSH_HOME, NORTH_ENV_FILE)
+  try {
+    for (const [key, value] of Object.entries(parseNorthEnv(readFileSync(userFile, 'utf8')))) {
+      if (!controlled(key) && /^(?:NORTH_[A-Z0-9_]+|DEEPSEEK_API_KEY)$/u.test(key)) env[key] ??= value
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('north: cannot read personal settings', error)
+  }
+  for (const [key, value] of Object.entries(machine)) env[key] ??= value
   const macNetwork = env.NORTH_MAC_NETWORK
   if (!env.NORTH_MAC_ID && macNetwork) {
     const matching = Object.values(interfaces ?? networkInterfaces()).flatMap(addresses => addresses ?? []).find(address =>

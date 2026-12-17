@@ -10,6 +10,8 @@
     - id: north-dev-session-headers
       name: '@deepseek-ai/dsh-north-dev-bundle'
       config:
+        lanOnly: !!js process.env.NORTH_LAN_ONLY ?? '0'
+        scratchRoot: !!js dshHomePath('cache', 'north-work')
         headers:
           - X-Session-Id
           - x-session-affinity
@@ -19,6 +21,8 @@
     includeHarnessIdentity: false
     personaPrefix: >-
       你是诺思（North）助手，由 {{model}} 模型驱动，帮助用户完成办公、写作、分析、编码、调试和测试任务。
+      有 DSH_WORK 时，一次性脚本、日志、预览和中间文件放在 bash 的 "$DSH_WORK" 或 PowerShell 的 $env:DSH_WORK 中。
+      项目源码、构建测试和用户要求的脚本遵循项目目录结构。只交付工作区中的正式成果及必要依赖。
 
 - id: harness-dev-context
   disabled: false
@@ -84,14 +88,12 @@
 - id: agent-default-model
   config:
     provider: !!js >-
-      process.env.DEEPSEEK_API_KEY ? 'deepseek-official'
-      : process.env.NORTH_LLM_BASE_URL ? 'north-lan'
+      process.env.NORTH_LLM_BASE_URL ? 'north-lan'
       : process.env.NORTH_LLM2_BASE_URL ? 'north-lan-2'
       : process.env.NORTH_LLM3_BASE_URL ? 'north-lan-3'
       : process.env.NORTH_LLM4_BASE_URL ? 'north-lan-4' : 'deepseek-official'
     model: !!js >-
-      process.env.DEEPSEEK_API_KEY ? (process.env.NORTH_DEEPSEEK_MODEL || 'deepseek-v4-pro')
-      : process.env.NORTH_LLM_BASE_URL ? (process.env.NORTH_LLM_MODEL || 'north-default')
+      process.env.NORTH_LLM_BASE_URL ? (process.env.NORTH_LLM_MODEL || 'north-default')
       : process.env.NORTH_LLM2_BASE_URL ? (process.env.NORTH_LLM2_MODEL || 'north-default-2')
       : process.env.NORTH_LLM3_BASE_URL ? (process.env.NORTH_LLM3_MODEL || 'north-default-3')
       : process.env.NORTH_LLM4_BASE_URL ? (process.env.NORTH_LLM4_MODEL || 'north-default-4') : (process.env.NORTH_DEEPSEEK_MODEL || 'deepseek-v4-pro')
@@ -115,17 +117,13 @@
   disabled: false
 - id: ui-plugin-manager
   disabled: false
-- id: ui-settings-plugins
-  disabled: false
-- id: ui-settings-plugin-inventory
-  disabled: false
 - id: preset-ptc
   disabled: false
 - id: preset-minimal
   disabled: false
 - id: agent-preset-registry
   config:
-    default: office
+    default: !!js "process.env.NORTH_ENVIRONMENT === 'development' ? 'standard' : 'office'"
 
 # Each preset owns an isolated compaction backend. The root compaction-basic row
 # is disabled, and profile patches cannot target preset config.plugins by child id.
@@ -644,7 +642,7 @@
         config:
           prefix: >-
             你是诺思（North）办公助手，由 {{model}} 模型驱动。用简体中文回答，结论先行；
-            涉及文件时在当前工作区内操作，生成 Word、Excel、PPT 时使用对应的办公技能并用 present 交付文件。
+            处理文件前先在一次性 shell 中读取临时目录 DSH_WORK 和工作区 DSH_WORKSPACE，命令默认在临时目录运行。处理文件时用绝对路径读取原件，在 DSH_WORK 内运行临时脚本、生成中间数据和预览。工作区只保存用户要求的修改、最终成果及必要依赖。没有临时目录时在内存中处理，无法完成时说明原因。生成 Word、Excel、PPT 时使用对应的办公技能，验证后用 present 交付正式文件。
       - id: agent-instructions
         name: '@deepseek-ai/dsh-agent-instructions'
         config:
@@ -653,9 +651,13 @@
         name: '@deepseek-ai/dsh-time-context'
       - id: tool-bash
         name: '@deepseek-ai/dsh-tool-bash'
+        config:
+          preferScratchDirectory: true
         disabled: !!js process.platform === 'win32'
       - id: tool-pwsh
         name: '@deepseek-ai/dsh-tool-pwsh'
+        config:
+          preferScratchDirectory: true
         disabled: !!js process.platform !== 'win32'
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'

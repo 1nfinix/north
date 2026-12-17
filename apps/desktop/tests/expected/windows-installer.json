@@ -2,6 +2,7 @@
   "launchCheckboxState": 1,
   "nativeProgressVisible": false,
   "cases": [
+    "installation-directory-visible-on-welcome",
     "canonical-drive-roots-rejected-before-ownership-check",
     "enter-validates-current-path-and-unchecked-launch",
     "completion-preserves-window-position",

@@ -435,6 +435,27 @@ describe('argument validation', () => {
 })
 
 describe('execution through the bash seam', () => {
+  it('uses managed scratch for implicit command output and preserves explicit workdirs', async () => {
+    const { ctx, bash } = await setup({ preferScratchDirectory: true })
+    bash.handler = () => runResult('ok')
+    const agent = await registerFakeAgent(ctx, 'session-scratch', '/sessions/project')
+    const scratch = join(tmpdir(), 'session-scratch')
+    const dispose = ctx.shellEnv.register({
+      name: 'scratch',
+      variables: { DSH_WORK: { description: 'Temporary directory' } },
+      resolve: () => ({ DSH_WORK: scratch }),
+    })
+    const args = { command: 'Get-Location', description: 'read cwd' }
+    await call(ctx, 'pwsh', args, agent)
+    expect(bash.requests[0]?.workdir).toBe(scratch)
+    expect(bash.requests[0]?.env).toEqual({ TMP: scratch, TEMP: scratch, TMPDIR: scratch })
+    await call(ctx, 'pwsh', { ...args, workdir: 'docs' }, agent)
+    expect(bash.requests[1]?.workdir).toBe(resolvePath('/sessions/project', 'docs'))
+    dispose()
+    await call(ctx, 'pwsh', args, agent)
+    expect(bash.requests[2]?.workdir).toBe('/sessions/project')
+  })
+
   it('forwards command, session cwd, timeout, and managed DSH_* environment', async () => {
     const dshHome = mkdtempSync(join(tmpdir(), 'dsh-tool-pwsh-home-'))
     tempDirs.push(dshHome)

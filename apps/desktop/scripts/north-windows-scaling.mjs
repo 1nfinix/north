@@ -3,9 +3,7 @@
  * several device scale factors, check that the main window and the Skills settings section fit without horizontal
  * overflow, capture screenshots, then uninstall silently and check that the installation directory is gone.
  * Usage: node apps/desktop/scripts/north-windows-scaling.mjs <installer.exe> <output-directory>
- * The run sends no model request: a documentation-range `NORTH_LLM_BASE_URL` registers a LAN route as in a deployment;
- * with placeholder `NORTH_LLM_API_KEY`, `NORTH_USER_ID`, and `NORTH_MAC_ID` values it keeps the DeepSeek welcome window
- * out of the way and lets per-user header templates pass startup validation.
+ * The external installer uses the welcome screen's "Set up later" action without a key or a model request.
  */
 import { execFile, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -57,7 +55,7 @@ async function qualify(executable, scale, index) {
   const child = spawn(executable, [
     `--force-device-scale-factor=${String(scale)}`, `--remote-debugging-port=${String(port)}`,
   ], {
-    env: { ...process.env, DSH_HOME: home, NORTH_LLM_BASE_URL: 'http://192.0.2.1:9/v1', NORTH_LLM_API_KEY: 'north-windows-qualification',
+    env: { ...process.env, DSH_HOME: home,
       NORTH_USER_ID: 'qualification-user', NORTH_MAC_ID: 'qualification-mac', DSH_TELEMETRY_DISABLED: '1' },
     stdio: 'ignore',
   })
@@ -71,11 +69,17 @@ async function qualify(executable, scale, index) {
     try {
       const pages = () => browser.contexts().flatMap(context => context.pages())
       const page = await waitFor('the application page', index === 0 ? 600_000 : 180_000, async () => {
-        const welcome = pages().find(candidate => candidate.url().includes('welcome'))
-        if (welcome !== undefined) await welcome.getByRole('button', { name: /稍后|later/iu }).click({ timeout: 2_000 }).catch(() => undefined)
+        const welcome = pages().find(candidate => candidate.url().endsWith('/welcome.html'))
+        if (welcome !== undefined) {
+          const entry = welcome.locator('#api-key')
+          if (await entry.isVisible()) await entry.click({ timeout: 5_000 })
+          await welcome.locator('#skip-key').click({ timeout: 5_000 })
+          return undefined
+        }
         const app = pages().find(candidate => candidate.url().startsWith('dsh-app://app'))
         // The title follows the selected Session and narrow windows collapse the sidebar, so readiness is the composer.
-        if (app === undefined || !await app.locator('[data-composer-input]').first().isVisible()) return undefined
+        if (app === undefined || !await app.evaluate(() => document.visibilityState === 'visible')
+          || !await app.locator('[data-composer-input]').first().isVisible()) return undefined
         return app
       }).catch(async (error) => {
         const seen = []
@@ -85,6 +89,7 @@ async function qualify(executable, scale, index) {
         }
         throw new Error(`${String(error)}; pages: ${JSON.stringify(seen)}`)
       })
+      await page.bringToFront()
       const notice = page.getByRole('button', { name: /^(?:继续|Continue)$/u })
       if (await notice.isVisible().catch(() => false)) await notice.click()
       await page.waitForTimeout(1_000)

@@ -5,7 +5,8 @@ export interface DesktopElectronBuilderConfig {
   readonly appId: string
   readonly copyright: string
   readonly artifactName: string
-  readonly protocols: readonly [{ readonly name: 'DeepSeek Harness'; readonly schemes: readonly ['dsh'] }]
+  readonly productName: string
+  readonly protocols: readonly { readonly name: string; readonly schemes: readonly string[] }[]
   readonly directories: {
     readonly output: string
   }
@@ -19,6 +20,7 @@ export interface DesktopElectronBuilderConfig {
   readonly extraResources: readonly [
     { readonly from: string, readonly to: 'runtime' },
     { readonly from: string, readonly to: 'icon.png' },
+    { readonly from: string, readonly to: 'north.env' },
     ...{ readonly from: string, readonly to: 'tray.ico' }[],
   ]
   readonly mac: {
@@ -34,6 +36,7 @@ export interface DesktopElectronBuilderConfig {
     readonly signIgnore: readonly string[]
   }
   readonly dmg: {
+    readonly title: string
     readonly format: 'ULMO'
     readonly sign: boolean
     readonly writeUpdateInfo: boolean

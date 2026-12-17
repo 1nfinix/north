@@ -767,6 +767,33 @@ describe('sandbox escalation through the generic task producer', () => {
     await expect(ctx.plugin(ToolBash)).rejects.toThrow('tool-bash: the mounted bash executor confines but ctx.sandboxPolicy is missing')
   })
 
+  it('uses the managed temp directory for implicit bash output and honors an explicit workdir', async () => {
+    const { ctx, bash } = await setupSandboxed(false, { preferScratchDirectory: true })
+    const scratch = join(tmpdir(), 'session-scratch')
+    const dispose = ctx.shellEnv.register({
+      name: 'scratch',
+      variables: { DSH_WORK: { description: 'Temporary directory' } },
+      resolve: () => ({ DSH_WORK: scratch }),
+    })
+    try {
+      const schema = ctx.tools.getAll().find(item => item.name === 'bash')!
+      expect(JSON.stringify(schema.parameters)).toContain('DSH_WORK')
+      const agent = await sandboxAgent('workspace-write')
+      const resolve = vi.spyOn(bash, 'resolve')
+      const args = { command: 'pwd', description: 'working directory' }
+      await call(ctx, 'bash', args, agent)
+      expect(resolve.mock.calls[0]?.[0]).toMatchObject({
+        workdir: scratch, env: { TEMP: scratch, TMP: scratch, TMPDIR: scratch },
+      })
+      resolve.mockClear()
+      await call(ctx, 'bash', { ...args, workdir: process.cwd() }, agent)
+      expect(resolve.mock.calls[0]?.[0].workdir).toBe(process.cwd())
+    } finally {
+      dispose()
+      await ctx.fiber.dispose()
+    }
+  })
+
   it('advertises the sandbox fields and validates their pairing', async () => {
     const { ctx } = await setupSandboxed()
     const schema = ctx.tools.getAll().find(item => item.name === 'bash')!

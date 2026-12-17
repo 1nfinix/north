@@ -3894,6 +3894,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Abstract process-sandbox service. confine must return enforcing argv or fail closed at wrap or runner-execution time; silent unconfined passthrough is forbidden. Functional probes arbitrate multi-runner chains and may be skipped for a sole candidate, whose own refusal remains the fail-closed end.',
     methods: [
       {
+        signature: 'sessionTempDirectory?(policy: SandboxExecutionPolicy): string | undefined',
+        description: 'Get the same private writable directory as the confined runner, when supported. The provider owns its lifetime. Callers must never persist deliverables here.',
+        parameters: [{ name: 'policy', description: 'Resolved execution policy for the calling Session.' }],
+        returns: 'The local directory or undefined without a Session-specific writable runner temp.',
+      },
+      {
         signature: 'abstract confine(argv: readonly string[], policy: SandboxPolicy, signal?: AbortSignal): Promise<ConfinedArgv>',
         description: 'Wrap `argv` so it executes confined under `policy` on this host; the caller spawns the returned argv in place of its own.',
         parameters: [{ name: 'argv', description: 'the exact argv the caller is about to spawn (program plus arguments), NOT a shell string — a shell-shaped consumer passes `[\'bash\', \'-c\', command]`.' }, { name: 'policy', description: 'the file-effect policy this execution runs under, carried per call (see {@link SandboxPolicy}).' }, { name: 'signal', description: 'cancellation while the provider resolves the policy and runner.' }],

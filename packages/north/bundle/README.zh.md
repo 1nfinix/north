@@ -25,6 +25,8 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
+开发能力包提供会话临时目录时，办公命令默认在该目录执行。读取原件和保存成品时使用工作区绝对路径。
+
 ### 模型设置
 
 仅设置 `NORTH_LLM_BASE_URL` 时才注册 `north-lan`；`north-lan-2` 同样要求 `NORTH_LLM2_BASE_URL`。未配置的内网线路不出现在模型选择器中。诺思桌面版先从 `<DSH_HOME>/north.env`、再从安装包的 `resources/north.env` 补全未设置的变量。第二条线路读取 `NORTH_LLM2_` 变量，模型和显示名默认分别为 `north-default-2`、`内网模型 2`。Windows 和 Linux 上没有 DeepSeek key 时，新会话优先使用已配置的第二条线路，再选第一条；两条都未配置时默认使用 DeepSeek。

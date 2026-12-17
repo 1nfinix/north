@@ -213,6 +213,14 @@ export abstract class SandboxProvider extends Service {
   }
 
   /**
+   * Get the same private writable directory as the confined runner, when supported.
+   * The provider owns its lifetime. Callers must never persist deliverables here.
+   * @param policy - Resolved execution policy for the calling Session.
+   * @returns The local directory or undefined without a Session-specific writable runner temp.
+   */
+  sessionTempDirectory?(policy: SandboxExecutionPolicy): string | undefined
+
+  /**
    * Wrap `argv` so it executes confined under `policy` on this host; the
    * caller spawns the returned argv in place of its own.
    * @param argv - the exact argv the caller is about to spawn (program plus

@@ -86,9 +86,6 @@
   "apps/desktop/scripts/rollback-desktop-channel.ts": {
     "71586d08fe7ba6e54c323b368a9693d45d7644ee048ee9a1ddb2cb84fb3a7a63": 1
   },
-  "apps/desktop/scripts/smoke-packaged-runtime.ts": {
-    "97ee945ae4ab83633fe2a78a7ca861df8b1900f6623cc252e09bb98dde2bfb91": 1
-  },
   "apps/desktop/scripts/upload-target.ts": {
     "045dbc4cc8e4460b6515c34aac6095ecdda1d3a7ee14929c5ef5979b413f4410": 1,
     "a8c134727b180f98abfdc9fb7d6066eba7abe0b8a03f00f4aaa22ff35d10d75e": 1

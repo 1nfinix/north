@@ -23,7 +23,13 @@ import * as SkillFilesystem from '@deepseek-ai/dsh-skill-filesystem'
 import WebServer, { type WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import * as SkillWriting from '../src/index.ts'
 import { readNorthSkills, readSkillSummary } from '../src/folder.ts'
-import { NORTH_SKILLS_PATH, NORTH_WRITING_PROVIDER, type NorthSkillsSnapshot } from '../src/shared.ts'
+import { NORTH_SKILLS_PATH, NORTH_WRITING_PROVIDER, SKILL_NAMES, type NorthSkillsSnapshot } from '../src/shared.ts'
+
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface PrincipalMap {
+    'north-skills-guest': { readonly kind: 'north-skills-guest' }
+  }
+}
 
 const assets = fileURLToPath(new URL('../assets/', import.meta.url))
 
@@ -65,6 +71,7 @@ async function boot(options: {
   assetRoot?: string
   /** `false` composes no Workspace registry. */
   workspaces?: false
+  guest?: boolean
   agentPresets?: object
 } = {}): Promise<Booted> {
   // Canonical, because the filesystem provider reports resolved skill paths (macOS `/var` is `/private/var`).
@@ -104,7 +111,7 @@ async function boot(options: {
   const abort = new AbortController()
   const peer: Peer = {
     id: 'north-skills-fixture' as Peer['id'], ctx: context,
-    principal: { kind: 'owner' },
+    principal: options.guest ? { kind: 'north-skills-guest' } : { kind: 'owner' },
     signal: abort.signal, interactions: 'none', dispose: async () => { abort.abort() },
   }
   context.effect(() => () => peer.dispose())
@@ -149,7 +156,7 @@ async function put(path: string, content: string): Promise<void> {
 
 const skill = (name: string, description: string, extra = ''): string => `---\nname: ${name}\ndescription: ${description}\n${extra}---\n\n# ${name}\n`
 const both = { modelInvocable: true, userInvocable: true }
-const bundledNames = [...SkillWriting.SKILL_NAMES]
+const bundledNames = [...SKILL_NAMES]
 
 describe('north skills route (real Loader composition)', () => {
   it('discovers a skill copied after the first snapshot when the user root did not exist at startup', async () => {
@@ -306,6 +313,14 @@ describe('north skills route (real Loader composition)', () => {
       { entry: 'no-header.md', problem: 'invalid-frontmatter' },
     ])
     expect(body.inactive).toEqual([])
+  })
+
+  it('denies an admitted non-owner before reading the user skill folder', async () => {
+    const { base, folder } = await boot({ guest: true })
+    const response = await fetch(base + NORTH_SKILLS_PATH)
+    expect(response.status).toBe(403)
+    expect(await response.text()).toBe('')
+    await expect(stat(folder)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('answers the connection rejection and refuses other methods', async () => {

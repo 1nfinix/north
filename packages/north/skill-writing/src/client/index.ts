@@ -13,6 +13,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { loadNorthSkills, openFolder, type Fetch } from './controller.ts'
 import { en, ja, es, fr, de, ru, pt, zh, type NorthSkillsLocaleKey } from './locales.ts'
+import { WorkspaceFiles } from './WorkspaceFiles.tsx'
 import { NorthSkillsSection } from './SkillsSection.tsx'
 
 export type { NorthSkillsSectionInjected, NorthSkillsSectionProps } from './SkillsSection.tsx'
@@ -64,4 +65,12 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     inject: () => injected,
   }, NorthSkillsSection))
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'north-workspace-files',
+    order: 26,
+    label: () => t('filesTitle'),
+    locale: NS,
+    inject: () => ({ open: injected.open }),
+  }, WorkspaceFiles))
 }

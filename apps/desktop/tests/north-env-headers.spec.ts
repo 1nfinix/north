@@ -1,22 +1,24 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { applyNorthEnvironment, NorthEnvironmentError } from '../src/north-env.ts'
+
+vi.mock('../src/north-machine.ts', () => import('./north-machine-fixture.ts'))
 
 const dirs: string[] = []
 type Interfaces = NonNullable<Parameters<typeof applyNorthEnvironment>[2]>
 function apply(file: string, env: NodeJS.ProcessEnv, interfaces: Interfaces = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'north-env-'))
   dirs.push(dir)
-  writeFileSync(join(dir, 'north.env'), file)
+  writeFileSync(join(dir, 'north.env'), 'NORTH_ENVIRONMENT=internal\nNORTH_LAN_ONLY=1\nNORTH_LLM_BASE_URL=http://127.0.0.1/v1\n' + file)
   applyNorthEnvironment(dir, env, interfaces, 'linux')
   return env
 }
 function userHome(file: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'north-home-'))
   dirs.push(dir)
-  writeFileSync(join(dir, 'north.env'), file)
+  writeFileSync(join(dir, 'north.env'), 'NORTH_ENVIRONMENT=internal\nNORTH_LAN_ONLY=1\nNORTH_LLM_BASE_URL=http://127.0.0.1/v1\n' + file)
   return dir
 }
 function nic(address: string, mac: string): Interfaces {

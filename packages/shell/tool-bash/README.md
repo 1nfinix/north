@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+With `preferScratchDirectory` enabled and a managed `DSH_WORK` available, local commands default to that directory and use it for `TMP`, `TEMP` and `TMPDIR`. Explicit relative working directories resolve against the session workspace. The option defaults to off.
+
 New commands start in the Session's current working directory. Relative `workdir` values resolve from that directory; per-call overrides and background jobs do not change it.
 
 Load this plugin in any composition where the agent should run bash commands: it registers the `bash` tool once an executor provider and the `dsh-shell-env` registry are mounted, and stays pending until the `tools`, `shell`, `systemPrompt`, and `shellEnv` services exist.

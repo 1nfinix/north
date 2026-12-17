@@ -1,9 +1,11 @@
 /** North colours through the real Loader and built browser client, without model calls. */
 import { mkdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
+import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
 import { openSettings } from './support.ts'
 import { launchWebScaffold, watchConsole, seedSession, captureStableAria, compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
 
@@ -47,7 +49,9 @@ it('applies North colours in both schemes through the shipped client', async () 
     await page.locator('[role="treeitem"]').first().click()
     await page.locator('[role="treeitem"]').nth(1).click()
     await page.locator('[data-conversation-scroll]').waitFor()
-    const transcript = await captureStableAria(page, '[data-conversation-scroll]', scaffold.workspaceCwd)
+    const transcript = await captureStableAria(page, '[data-conversation-scroll]', scaffold.workspaceCwd, {
+      replacements: [[abbreviateHomePath(dirname(scaffold.workspaceCwd), homedir()), '{{workspaceParent}}']],
+    })
     await compareOrRefreshGolden(fileURLToPath(new URL('../../../snapshots/web/north-theme/conversation.expected.md', import.meta.url)), transcript, webSnapshotMode())
     await page.getByRole('textbox').last().fill('主题配色验收，不发送')
     const send = page.getByRole('button', { name: '发送消息', exact: true })

@@ -16,7 +16,7 @@
             config:
               prefix: >-
                 你是诺思（North）办公助手，由 {{model}} 模型驱动。用简体中文回答，结论先行；
-                涉及文件时在当前工作区内操作，生成 Word、Excel、PPT 时使用对应的办公技能并用 present 交付文件。
+                处理文件前先在一次性 shell 中读取临时目录 DSH_WORK 和工作区 DSH_WORKSPACE，命令默认在临时目录运行。处理文件时用绝对路径读取原件，在 DSH_WORK 内运行临时脚本、生成中间数据和预览。工作区只保存用户要求的修改、最终成果及必要依赖。没有临时目录时在内存中处理，无法完成时说明原因。生成 Word、Excel、PPT 时使用对应的办公技能，验证后用 present 交付正式文件。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -25,9 +25,13 @@
             name: '@deepseek-ai/dsh-time-context'
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
+            config:
+              preferScratchDirectory: true
             disabled: !!js process.platform === 'win32'
           - id: tool-pwsh
             name: '@deepseek-ai/dsh-tool-pwsh'
+            config:
+              preferScratchDirectory: true
             disabled: !!js process.platform !== 'win32'
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'

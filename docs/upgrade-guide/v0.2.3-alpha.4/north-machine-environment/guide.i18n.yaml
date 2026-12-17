@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/north-machine-environment/guide.md
+/:
+  en: 774cf49ee9d4d798
+  zh: 72d3c82595036769
+/north-desktop-uses-one-deployment-per-machine:
+  en: 97fd6854ee0804b7
+  zh: 5384c70ebd9a999a
+/north-desktop-uses-one-deployment-per-machine/change:
+  en: 72bca6c24794057a
+  zh: b8953a72e08dc43a
+/north-desktop-uses-one-deployment-per-machine/migration:
+  en: 4ed308ba21614ca2
+  zh: 460b4a4fd1ed4987

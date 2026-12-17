@@ -403,6 +403,8 @@ it.each(['mac-arm64', 'mac-x64'] as const)('applies ZIP compression without chan
     expect(zip![3].env.ELECTRON_BUILDER_COMPRESSION_LEVEL).toBe(level ?? '3')
     for (const call of [dmg!, zip!]) {
       expect(call[0]).toContain('--prepackaged')
+      expect(call[0]).toContain('North.app')
+      expect(call[0]).not.toContain('DeepSeek Harness.app')
       expect(call[0]).toContain('unnotarized-artifacts')
       expect(call[3].env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION).toBe('1')
       expect(call[3].env.DSH_DESKTOP_UNSIGNED).toBe('0')

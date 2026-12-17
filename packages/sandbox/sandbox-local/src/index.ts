@@ -35,7 +35,7 @@ import {
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { SandboxPreparationError, SandboxProvider, SandboxUnavailableError, canonicalPath } from '@deepseek-ai/dsh-sandbox'
-import type { ConfinedArgv, ConfinedSandboxMode, RunnerFailureRule, SandboxEnforcement, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
+import type { ConfinedArgv, ConfinedSandboxMode, RunnerFailureRule, SandboxEnforcement, SandboxExecutionPolicy, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { AclWriteGrant, isTempRootInsideWorkspace, registerAclDiagnosisSkill, tempWriteSid, workspaceWriteSid } from '@deepseek-ai/dsh-sandbox-windows-acl'
 import { BWRAP_DENIAL_SIGNATURES, BWRAP_RUNNER_FAILURE_RULES, bwrapProfileArgs, bwrapRunnerArgv } from '@deepseek-ai/dsh-util-bwrap'
@@ -327,6 +327,13 @@ export class LocalSandboxProvider extends SandboxProvider {
     ctx.effect(() => () => {
       this.revokeAclGrants()
     })
+  }
+
+  /** Reuse the runner's private ACL grant for the same physical workspace and Session. */
+  override sessionTempDirectory(policy: SandboxExecutionPolicy): string | undefined {
+    if (policy.mode !== 'workspace-write' || policy.sessionId === undefined || this.runnerCommand !== undefined
+      || (this.internals.platform ?? process.platform) !== 'win32') return undefined
+    return this.materializeAclGrant(policy.sessionId, canonicalPath(policy.workspaceRoot)).dir
   }
 
   /**

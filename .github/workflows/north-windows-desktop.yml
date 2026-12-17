@@ -16,6 +16,7 @@ permissions:
   contents: read
 
 env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
   DSH_TELEMETRY_DISABLED: '1'
 
 concurrency:
@@ -46,7 +47,7 @@ jobs:
 
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '24'
+          node-version-file: .node-version
 
       - name: Install (immutable)
         run: |
@@ -57,12 +58,13 @@ jobs:
       - name: Write unsigned packaging settings
         run: Set-Content -Path apps/desktop/.env.windows -Value 'DSH_DESKTOP_APP_ID=com.deepseek.harness' -Encoding utf8
 
-      - name: Write packaged North placeholder
+      - name: Select external North defaults
         run: |
-          $path = Join-Path $env:RUNNER_TEMP 'north.env'
-          Set-Content -Path $path -Value '# Put real settings in %USERPROFILE%\.north\north.env; see north.env.example for variables.' -Encoding utf8
-          # Every later step that builds the packaging configuration (installer UI, local updater) reads it too.
+          $path = Join-Path $env:GITHUB_WORKSPACE 'apps/desktop/resources/north.env.external'
           "NORTH_ENV_PATH=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Check North deployment literals
+        run: pnpm run verify-north-addresses
 
       - name: Check packaging configuration and toolchain
         run: |

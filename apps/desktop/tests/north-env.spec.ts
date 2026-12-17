@@ -2,8 +2,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type { networkInterfaces } from 'node:os'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { applyNorthEnvironment, NORTH_ENV_FILE } from '../src/north-env.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { applyNorthEnvironment, NORTH_ENV_FILE, northHostEnvironment, northMachineDirectory, NorthEnvironmentError } from '../src/north-env.ts'
+
+vi.mock('../src/north-machine.ts', () => import('./north-machine-fixture.ts'))
 
 const PROXY_FILE = 'NORTH_PROXY=http://198.51.100.20:8080\nNORTH_PROXY_NETWORK=198.51.100.\n'
 const directories: string[] = []
@@ -15,7 +17,8 @@ afterEach(() => {
 function resources(text: string): string {
   const directory = mkdtempSync(join(tmpdir(), 'north-env-'))
   directories.push(directory)
-  writeFileSync(join(directory, NORTH_ENV_FILE), text)
+  writeFileSync(join(directory, NORTH_ENV_FILE),
+    'NORTH_ENVIRONMENT=internal\nNORTH_LAN_ONLY=1\nNORTH_LLM_BASE_URL=http://127.0.0.1/v1\n' + text)
   return directory
 }
 
@@ -31,22 +34,30 @@ function ipv4(address: string): ReturnType<typeof networkInterfaces> {
 }
 
 describe('applyNorthEnvironment configuration files', () => {
-  it('prefers the user file over the packaged file', () => {
+  it('keeps login-shell credentials and settings alongside the machine routes', () => {
+    const machine = { NORTH_ENVIRONMENT: 'development', NORTH_LAN_ONLY: '0' }
+    const shell = { NORTH_BROWSER_PATH: 'browser', NORTH_USER_ID: 'user', DEEPSEEK_API_KEY: 'key' }
+    expect(northHostEnvironment({
+      ...shell, NORTH_LLM_BASE_URL: 'http://localhost', NORTH_ENVIRONMENT: 'internal',
+    }, machine)).toEqual({ ...machine, ...shell })
+  })
+
+  it('prefers the user file over the machine file', () => {
     const env: NodeJS.ProcessEnv = { DSH_HOME: userHome('NORTH_LLM_MODEL=user-model\n') }
-    applyNorthEnvironment(resources('NORTH_LLM_MODEL=packaged-model\nNORTH_LLM2_MODEL=packaged-second\n'), env, {})
-    expect(env).toMatchObject({ NORTH_LLM_MODEL: 'user-model', NORTH_LLM2_MODEL: 'packaged-second' })
+    applyNorthEnvironment(resources('NORTH_LLM_MODEL=machine-model\nNORTH_LLM2_MODEL=machine-second\n'), env, {})
+    expect(env).toMatchObject({ NORTH_LLM_MODEL: 'user-model', NORTH_LLM2_MODEL: 'machine-second' })
   })
 
   it('keeps existing environment variables ahead of the user file', () => {
     const env: NodeJS.ProcessEnv = { DSH_HOME: userHome('NORTH_LLM_MODEL=user-model\n'), NORTH_LLM_MODEL: 'launch-model' }
-    applyNorthEnvironment(resources('NORTH_LLM_MODEL=packaged-model\n'), env, {})
+    applyNorthEnvironment(resources('NORTH_LLM_MODEL=machine-model\n'), env, {})
     expect(env.NORTH_LLM_MODEL).toBe('launch-model')
   })
 
-  it('uses the packaged file when the user file is absent', () => {
+  it('uses the machine file when the user file is absent', () => {
     const env: NodeJS.ProcessEnv = { DSH_HOME: userHome() }
-    applyNorthEnvironment(resources('NORTH_LLM_MODEL=packaged-model\n'), env, {})
-    expect(env.NORTH_LLM_MODEL).toBe('packaged-model')
+    applyNorthEnvironment(resources('NORTH_LLM_MODEL=machine-model\n'), env, {})
+    expect(env.NORTH_LLM_MODEL).toBe('machine-model')
   })
 })
 
@@ -153,5 +164,44 @@ describe('applyNorthEnvironment browser selection', () => {
     const edgeEnv: NodeJS.ProcessEnv = { HOME: '/Users/tester' }
     expect(apply('', edgeEnv, 'darwin', [userEdge])).toEqual([macChrome, macEdge, userChrome, userEdge])
     expect(edgeEnv.NORTH_BROWSER_PATH).toBe(userEdge)
+  })
+})
+
+describe('machine deployment', () => {
+  it('resolves a single system directory independent of the account', () => {
+    expect(northMachineDirectory('darwin')).toBe('/Library/Application Support/North')
+    expect(northMachineDirectory('win32')).toBe('C:\\ProgramData\\North')
+    expect(northMachineDirectory('linux')).toBe('/etc/north')
+  })
+
+  it.each([undefined, 'external', 'development'])('blocks inherited and personal LAN settings in %s', (mode) => {
+    const env: NodeJS.ProcessEnv = {
+      DSH_HOME: userHome('NORTH_ENVIRONMENT=internal\nNORTH_LLM_BASE_URL=other\nNORTH_LAN_ONLY=1\n'),
+      NORTH_LLM2_BASE_URL: 'other', NORTH_LLM_PINNED_URL: 'other', NORTH_LAN_ONLY: '1', NORTH_ENVIRONMENT: 'internal',
+    }
+    applyNorthEnvironment(userHome(mode && `NORTH_ENVIRONMENT=${mode}\nNORTH_LAN_ONLY=0\n`), env, {})
+    expect(env).toMatchObject({ NORTH_ENVIRONMENT: mode ?? 'external', NORTH_LAN_ONLY: '0' })
+    expect(env.NORTH_LLM_BASE_URL).toBeUndefined()
+    expect(env.NORTH_LLM2_BASE_URL).toBeUndefined()
+    expect(env.NORTH_LLM_PINNED_URL).toBeUndefined()
+  })
+
+  it('normalizes the previous deployment name before selecting routes and presets', () => {
+    const env: NodeJS.ProcessEnv = { DSH_HOME: userHome() }
+    applyNorthEnvironment(userHome('NORTH_ENVIRONMENT=test\nNORTH_LAN_ONLY=0\n'), env, {})
+    expect(env).toMatchObject({ NORTH_ENVIRONMENT: 'development', NORTH_LAN_ONLY: '0' })
+  })
+
+  it('keeps only machine endpoints on internal deployments', () => {
+    const env = { DSH_HOME: userHome('NORTH_LLM_BASE_URL=other\n'), NORTH_ENVIRONMENT: 'development', DEEPSEEK_API_KEY: 'fixture' }
+    applyNorthEnvironment(resources(''), env, {})
+    expect(env).toMatchObject({ NORTH_ENVIRONMENT: 'internal', NORTH_LAN_ONLY: '1', NORTH_LLM_BASE_URL: 'http://127.0.0.1/v1' })
+    expect(env.DEEPSEEK_API_KEY).toBeUndefined()
+  })
+
+  it.each(['', 'invalid', 'NORTH_ENVIRONMENT=unknown', 'NORTH_ENVIRONMENT=internal\nNORTH_LAN_ONLY=1',
+    'NORTH_ENVIRONMENT=development\nNORTH_LAN_ONLY=1', 'NORTH_ENVIRONMENT=development\nNORTH_LAN_ONLY=0\nNORTH_LLM_BASE_URL=other',
+    'NORTH_ENVIRONMENT=development\nNORTH_ENVIRONMENT=external\nNORTH_LAN_ONLY=0'])('rejects conflicting deployment %s', (text) => {
+    expect(() => { applyNorthEnvironment(userHome(text), {}, {}) }).toThrow(NorthEnvironmentError)
   })
 })

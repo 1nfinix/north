@@ -13,6 +13,21 @@
     },
     {
       "path": "../../llm/llm-pi-ai"
+    },
+    {
+      "path": "../../core/tools"
+    },
+    {
+      "path": "../../sandbox/sandbox"
+    },
+    {
+      "path": "../../sandbox/sandbox-policy"
+    },
+    {
+      "path": "../../shell/shell-env"
+    },
+    {
+      "path": "../../host/webserver"
     }
   ]
 }

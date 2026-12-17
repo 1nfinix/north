@@ -105,6 +105,19 @@ describe('windows-acl write grants (LocalSandboxProvider)', () => {
     for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true })
   }
 
+  it.skipIf(process.platform === 'win32')('does not allocate Windows session storage on a POSIX host', async () => {
+    const { sandbox, fiber } = await setup()
+    try {
+      sandbox.internals = {}
+      expect(sandbox.sessionTempDirectory({
+        mode: 'workspace-write', workspaceRoot: process.cwd(), sessionId: brandString<SessionId>('posix'),
+      })).toBeUndefined()
+      expect(mockState.grants).toHaveLength(0)
+    } finally {
+      await fiber.dispose()
+    }
+  })
+
   it('does not create grants for a cancelled confinement request', async () => {
     const { sandbox, fiber } = await setup()
     try {
@@ -129,6 +142,9 @@ describe('windows-acl write grants (LocalSandboxProvider)', () => {
       const tempDir = flag(confined.argv, '--temp')
       const tempSid = flag(confined.argv, '--temp-write-sid')
       expect(tempDir).toBeDefined()
+      expect(sandbox.sessionTempDirectory(policy)).toBe(tempDir)
+      expect(sandbox.sessionTempDirectory({ ...policy, mode: 'read-only' })).toBeUndefined()
+      expect(sandbox.sessionTempDirectory({ mode: 'workspace-write', workspaceRoot: ws })).toBeUndefined()
       expect(basename(tempDir ?? '')).toMatch(/^dsh-[A-Za-z0-9_-]{6}$/u)
       expect(tempSid).toBe(`TEMP:${tempDir}`)
       expect(tempSid).not.toBe(WORKSPACE_SID)

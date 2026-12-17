@@ -25,6 +25,8 @@ This bundle turns the Desktop composition into North (诺思). It swaps the bran
 <a id="use-this-package"></a>
 ## Use this package
 
+Office commands prefer the session scratch directory when the development bundle provides it. Use absolute workspace paths for originals and finished files.
+
 ### Model settings
 
 The `north-lan` provider exists only when `NORTH_LLM_BASE_URL` is set; `north-lan-2` likewise requires `NORTH_LLM2_BASE_URL`. Unconfigured LAN routes do not appear in the model picker. North Desktop fills unset variables from `<DSH_HOME>/north.env`, then the packaged `resources/north.env`. The second route uses the `NORTH_LLM2_` variables and defaults to model `north-default-2` and display name `内网模型 2`. On Windows and Linux without a DeepSeek key, new Sessions prefer the configured second route, then the first; with neither configured, they default to DeepSeek.

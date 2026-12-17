@@ -199,6 +199,7 @@ export function createElectronBuilderConfig(
       target: unsigned ? ['dmg'] : ['dmg', 'zip'],
     },
     dmg: {
+      title: 'North · 拖到应用程序或自选文件夹',
       format: 'ULMO',
       sign: !unsigned,
       writeUpdateInfo: false,

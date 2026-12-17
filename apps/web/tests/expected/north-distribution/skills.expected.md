@@ -23,6 +23,7 @@
       - listitem: /loan-memo 技能文件夹 贷款审查备忘录
       - listitem: 长文总结 /long-summary 内置 总结长文档、报告、合同、政策或多份资料：给出一句话结论、要点摘要和分章节摘要，标注出处页码或段落，只使用原文信息并标明不确定之处。
       - listitem: 会议纪要 /meeting-minutes 内置 根据会议录音转写、笔记或聊天记录整理会议纪要：提炼议题、讨论要点、决议和待办事项（负责人与截止日期），去掉口语和重复内容。
+      - listitem: /office 内置 Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
       - listitem: 公文写作 /official-notice 内置 公文写作：起草通知、请示、报告、批复、函、通报、意见、纪要等公文正文，按单位公文规范选择文种、只写正文主体，规范层次序号、引用文号、标点数字、篇幅和附件，并可生成排版合规的 Word 文件。
       - listitem: 汇报 PPT /ppt-report 内置 制作和修改汇报 PPT：按单位 PPT 模板新做汇报、把已有 PPT 套用模板重新排版、修改已有 PPT、把 Word 材料或 Excel 数据做成 PPT。结论先行，每页一个观点，用模板版式和原生图表生成可编辑的 .pptx 并检查文字溢出。
       - listitem: /repo-guide 项目 .dsh/skills 项目内的写作约定

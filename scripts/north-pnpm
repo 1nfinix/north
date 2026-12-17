@@ -1,0 +1,20 @@
+#!/bin/sh
+# Select an existing project runtime without changing the calling shell or installing Node.
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
+version=$(cat "$root/.node-version")
+platform=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m)
+case "$arch" in
+  x86_64) arch=x64 ;;
+  aarch64) arch=arm64 ;;
+esac
+bin="$HOME/.local/share/north/node-v$version-$platform-$arch/bin"
+if [ -x "$bin/node" ]; then
+  export PATH="$bin:$PATH"
+fi
+if [ "$(node --version)" != "v$version" ]; then
+  echo "North requires Node $version. Select the version in .node-version and retry." >&2
+  exit 1
+fi
+exec pnpm "$@"

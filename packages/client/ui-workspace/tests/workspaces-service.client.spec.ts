@@ -1043,7 +1043,7 @@ describe('UiWorkspaceService', () => {
     expect(b.uiWorkspace.newSessionWorkspace()).toMatchObject({ workspaceId: wid('current-home'), path: '/w/current-home' })
     b.uiWorkspace.startSession()
     await vi.waitFor(() => {
-      expect(b.sessions.retain).toHaveBeenLastCalledWith(sid('created-current-home'), { source: 'mainView' })
+      expect(b.sessions.retain).toHaveBeenCalledWith(sid('created-current-home'), { source: 'mainView', facets: { conversation: true } })
     })
     expect(bench().uiWorkspace.newSessionWorkspace()).toBeUndefined()
   })

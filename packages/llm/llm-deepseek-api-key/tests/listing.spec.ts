@@ -49,6 +49,32 @@ async function host(key: string | undefined = 'fixture-api-key') {
 }
 const ids = async (ctx: Context) => (await ctx.llm.listModels('deepseek-official')).map(model => model.id)
 
+it.each(['external', 'development'])('blocks saved and live endpoint overrides before authorization in North %s', async (mode) => {
+  vi.stubEnv('NORTH_ENVIRONMENT', mode)
+  officialListing(listing(FLASH, PRO))
+  const { ctx } = await host()
+  await ctx.plugin(DeepSeekAuth)
+  const authorize = vi.spyOn(ctx.deepseekAuth, 'authorize')
+  const live = await liveConfig(ctx, ApiKey, { baseURL: 'http://127.0.0.1:9/anthropic' })
+  const call = () => ctx.llm.prepareCall({ provider: 'deepseek-official', model: 'deepseek-flash' })
+  await expect(call()).rejects.toMatchObject({ code: 'INVALID_CONFIG' })
+  await expect(ids(ctx)).rejects.toMatchObject({ code: 'INVALID_CONFIG' })
+  const stream = ctx.llm.stream({ provider: 'deepseek-official', model: 'deepseek-flash', messages: [] })
+  const chunks = []
+  for await (const chunk of stream) chunks.push(chunk)
+  expect(chunks).toMatchObject([{ type: 'finish', reason: { kind: 'error', failure: { code: 'INVALID_CONFIG' } } }])
+  expect(authorize).not.toHaveBeenCalled()
+  expect(globalThis.fetch).not.toHaveBeenCalled()
+  await live.update({ baseURL: 'https://api.deepseek.com/anthropic/' })
+  await expect(call()).resolves.toBeDefined()
+  await live.update({ baseURL: 'https://api.deepseek.com/anthropic' })
+  await expect(call()).resolves.toBeDefined()
+  for (const baseURL of ['https://api.deepseek.com/other', 'https://api.deepseek.com.example.org/anthropic']) {
+    await live.update({ baseURL })
+    await expect(call()).rejects.toMatchObject({ code: 'INVALID_CONFIG' })
+  }
+})
+
 it('follows the official listing while the catalog is the built-in one', async () => {
   const requests = officialListing(listing(FLASH, { ...PRO, id: 'deepseek-v5', ...requires('0.0.1') }, PRO))
   const { ctx, diagnostics } = await host()

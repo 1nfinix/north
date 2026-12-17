@@ -3,6 +3,7 @@ import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Packager, type Configuration, type PlatformSpecificBuildOptions } from 'app-builder-lib'
 import { readAsar } from 'app-builder-lib/out/asar/asar.js'
 import { getFileMatchers, type FileMatcher } from 'app-builder-lib/out/fileMatcher.js'
@@ -62,7 +63,8 @@ it.each([
     }
   }
   await writeFile(join(appDir, 'package.json'), JSON.stringify(manifest))
-  const desktopConfig = createElectronBuilderConfig({ NORTH_ENV_ALLOW_EXAMPLE: '1',
+  const desktopConfig = createElectronBuilderConfig({
+    NORTH_ENV_PATH: fileURLToPath(new URL('../resources/north.env.external', import.meta.url)),
     DSH_DESKTOP_APP_ID: 'com.example.shell-files',
     DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
     DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
@@ -124,6 +126,7 @@ it.each([
   expect(names).toEqual(['shared-texture-hop', 'shared-texture-ingress', 'frame-forwarding'])
   const paths = [...names.map(name => `lib/native/${platform}-${arch}/${name}.node`), `lib/native/${platform}-${arch}/frame-forwarding.json`]
   const desktopConfig = createElectronBuilderConfig({
+    NORTH_ENV_PATH: fileURLToPath(new URL('../resources/north.env.external', import.meta.url)),
     DSH_DESKTOP_APP_ID: 'com.example.texture-files', DSH_DESKTOP_UNSIGNED: '1',
     DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
     DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),

@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+With Windows ACL, `sessionTempDirectory(policy)` reuses the private directory of the same writable Session and workspace. Read-only and agentless calls receive no directory.
+
 Mount this provider behind `ctx.sandbox` and a confined executor, and every command the executor spawns runs confined under the policy you resolve. The shipped [base bundle](../../bundle/base/cordis.patch.yml) owns the default policy and executor wiring.
 
 ### When to choose it

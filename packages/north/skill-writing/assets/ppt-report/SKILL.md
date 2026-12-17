@@ -5,7 +5,7 @@ description: 制作和修改汇报 PPT：按单位 PPT 模板新做汇报、把�
 
 # 汇报 PPT
 
-本技能目录下的 `scripts/` 提供三个脚本，用 `load_workspace_dependencies` 取得的 Python 运行（没有该工具时用电脑上已有的 `python3` 或 `python`），脚本与模板只读，输出放在工作区：
+本技能目录下的 `scripts/` 提供三个脚本，用 `load_workspace_dependencies` 取得的 Python 运行（没有该工具时用电脑上已有的 `python3` 或 `python`），脚本与模板只读，内容计划、提取素材、预览和待验证的 PPT 放在 DSH_WORK，检查后仅将最终 PPT 和用户指定的配套文件保存到工作区。
 
 - `inspect_template.py <模板.pptx|.potx>`：列出模板的版式、每个占位符的类型和尺寸、主题字体与配色。
 - `fill_template.py <模板> <内容计划.json> <输出.pptx>`：按内容计划用模板版式逐页生成，删除模板自带的示例页，检查文字是否超出占位符，并打印检查报告。

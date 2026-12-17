@@ -31,7 +31,10 @@
     "lib/index.js",
     "cordis.patch.yml",
     "presets/office.patch.yml",
-    "lib/types/**/*.d.ts"
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
   ],
   "license": "MIT",
   "dsh": {
@@ -47,6 +50,7 @@
     "@deepseek-ai/dsh-browser-use": "workspace:*",
     "@deepseek-ai/dsh-client-locale": "workspace:*",
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-input-trigger": "workspace:*",
     "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
     "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar-right": "workspace:*",
@@ -60,7 +64,7 @@
     "@deepseek-ai/dsh-settings": "workspace:*",
     "@deepseek-ai/dsh-subagent": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
-    "dsh-better-sidebar": "0.28.0"
+    "dsh-better-sidebar": "0.34.0-alpha.4"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

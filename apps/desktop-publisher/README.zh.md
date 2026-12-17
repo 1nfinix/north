@@ -18,6 +18,8 @@ kind: "package-library"
 
 ## 使用此包
 
+North 留存的安装包和更新文件使用 `north-` 前缀，后接版本号和目标平台。分阶段更新和网站发布会对照留存清单核验这些文件名。
+
 首次发布使用 [Publish Desktop](../../.github/workflows/desktop-publish.yml)，已发布版本使用 [Rollout & Website](../../.github/workflows/desktop-rollout.yml)。工作流负责操作输入、运行器路由、凭据和审批步骤。放量仅安装此 workspace 的生产依赖，并禁用生命周期脚本；从此包目录使用 Node 调用入口，避免 pnpm 自动修复依赖。
 
 无依赖预检在安装之前运行，其可执行回归检查为：

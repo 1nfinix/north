@@ -6,7 +6,7 @@ import type {} from '@deepseek-ai/cordis-plugin-loader'
 import { DeepSeekAuthError } from '@deepseek-ai/dsh-deepseek-auth'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
 import {
-  catalogModelInfo, createModelListingCache, refuseListedModel, registerDeepSeekProvider, resolveListedCatalog,
+  catalogModelInfo, createModelListingCache, PUBLIC_BASE_URL, refuseListedModel, registerDeepSeekProvider, resolveListedCatalog,
 } from '@deepseek-ai/dsh-llm-deepseek'
 import type { CatalogRefusal, DeepSeekCatalogModel, DeepSeekRequestAuth, ListingView, ModelListing } from '@deepseek-ai/dsh-llm-deepseek'
 import { Config, plainOptions, resolveAdapterOptions } from './config.ts'
@@ -36,9 +36,18 @@ export function apply(ctx: Context, config: Config): void {
   const settingsNs = ctx.fiber.entry?.options.id ?? name
   const options = () => resolveAdapterOptions(plainOptions(config), launchEnvironmentOf(ctx))
   options()
+  // Keep settings editable when an old profile points at a different deployment.
+  const checkEndpoint = (connection: ResolvedDeepSeekOptions) => {
+    const mode = process.env.NORTH_ENVIRONMENT
+    if ((mode === 'external' || mode === 'development') && connection.baseURL !== PUBLIC_BASE_URL
+      && connection.baseURL !== PUBLIC_BASE_URL + '/') {
+      throw new LlmError('North 仅允许官方模型地址，请在模型设置中清空自定义 Base URL。', 'INVALID_CONFIG')
+    }
+  }
   // Every other DeepSeek consumer billed by the API key sends this route's key to this route's deployment.
   ctx.effect(() => ctx.deepseekAuth.connect('api-key', PROVIDER, () => {
     const connection = options()
+    checkEndpoint(connection)
     return { baseURL: connection.baseURL, reference: connection.apiKeyEnv, owner: settingsNs }
   }), 'llm-deepseek-api-key: API-key deployment')
   /**
@@ -47,6 +56,7 @@ export function apply(ctx: Context, config: Config): void {
    * as this route's `INVALID_CREDENTIAL`; store failures propagate.
    */
   const resolveAuth = async (connection: ResolvedDeepSeekOptions, endpoint: string): Promise<DeepSeekRequestAuth | undefined> => {
+    checkEndpoint(connection)
     try {
       return await ctx.deepseekAuth.authorize({
         consumer: settingsNs, accepts: ['api-key'], billing: 'api-key', destination: { url: endpoint },
@@ -110,9 +120,13 @@ export function apply(ctx: Context, config: Config): void {
     },
     resolveAuth,
     missingCredential,
-    admit: (connection, model) => { refuseListedModel(model, connection.refusals.get(model)) },
+    admit: (connection, model) => {
+      checkEndpoint(connection)
+      refuseListedModel(model, connection.refusals.get(model))
+    },
     discoverModels: async (provider) => {
       const connection = options()
+      checkEndpoint(connection)
       if (connection.listing === undefined) {
         if (await resolveAuth(connection, connection.baseURL) === undefined) return []
         return connection.models.map(model => catalogModelInfo(provider, model))

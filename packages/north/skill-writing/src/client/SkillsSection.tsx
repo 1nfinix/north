@@ -1,6 +1,6 @@
 /** Skills settings section: the user skill folder with its actions, the skills in effect, and the folder's diagnostics. */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
@@ -163,22 +163,22 @@ export function NorthSkillsSection({ t, load, open }: NorthSkillsSectionProps) {
     return () => { latest.current += 1 }
   }, [reload])
 
-  const activeDirectory = state.kind === 'ready' || state.kind === 'stale'
-    ? state.snapshot.directory
-    : state.kind === 'failed'
-      ? state.directory
-      : undefined
+  let activeDirectory: string | undefined
+  if (state.kind === 'ready' || state.kind === 'stale') activeDirectory = state.snapshot.directory
+  else if (state.kind === 'failed') activeDirectory = state.directory
 
-  const handleOpenFolder = useCallback((): void => {
-    if (activeDirectory === undefined) return
-    setNotice(undefined)
-    open(activeDirectory).then(
-      (outcome) => {
-        if (outcome === 'unavailable') setNotice('openUnavailable')
-        else if (outcome === 'failed') setNotice('openFailed')
-      },
-      (_error: unknown) => { setNotice('openFailed') },
-    )
+  const handleOpenFolder = useMemo(() => {
+    if (activeDirectory === undefined) return undefined
+    return () => {
+      setNotice(undefined)
+      open(activeDirectory).then(
+        (outcome) => {
+          if (outcome === 'unavailable') setNotice('openUnavailable')
+          else if (outcome === 'failed') setNotice('openFailed')
+        },
+        (_error: unknown) => { setNotice('openFailed') },
+      )
+    }
   }, [activeDirectory, open])
 
   const folderCard = (directory: string) => (

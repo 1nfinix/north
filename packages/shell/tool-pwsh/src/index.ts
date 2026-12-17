@@ -60,6 +60,8 @@ export interface Config {
    * foreground-only regardless.
    */
   enableRunInBackground?: boolean
+  /** Use the managed DSH_WORK directory for local calls without an explicit workdir. */
+  preferScratchDirectory?: boolean
   /**
    * Keep a foreground command that reaches its timeout running as a
    * background job instead of killing it (default true). Applies only while
@@ -74,6 +76,7 @@ export interface Config {
 /** Runtime configuration schema for the pwsh tool plugin. */
 export const Config: z<Config> = z.object({
   enableRunInBackground: z.boolean().default(true),
+  preferScratchDirectory: z.boolean().default(false),
   promoteOnTimeout: z.boolean().default(true),
 })
 /* jscpd:ignore-end */
@@ -445,7 +448,9 @@ export function apply(ctx: Context, config: Config = {}): void {
             ? 'Timeout in milliseconds. The executor applies its configured default and cap; on expiry the command moves to the background as a job instead of being killed.'
             : 'Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry.',
         },
-        workdir: { type: 'string', description: 'Working directory for this command. Defaults to the session workspace; a relative path is resolved against it.' },
+        workdir: { type: 'string', description: config.preferScratchDirectory
+          ? 'Local calls default to DSH_WORK when available. Explicit relative paths resolve against the session workspace.'
+          : 'Working directory for this command. Defaults to the session workspace; a relative path is resolved against it.' },
         ...background ? {
           run_in_background: { type: 'boolean' as const, description: 'Run in the background and return a job id immediately (collect with job_output, stop with job_kill). No timeout applies.' },
         } : {},
@@ -546,7 +551,6 @@ export function apply(ctx: Context, config: Config = {}): void {
       /* jscpd:ignore-start -- the execute path mirrors dsh-tool-bash's by design (see the pwsh-tool-and-executor Agent Note). */
       async execute(args: PwshToolArgs, exec) {
         validatePwshArgs(args, { escalation: escalationModes.length > 0, background: backgroundEnabled })
-        // Description is display metadata; workdir defaults to the caller's session.
         const standingPolicy = resolveSandboxPolicy(exec)
         const approvedMode = args.sandbox_permissions !== undefined && args.justification !== undefined
           ? await approvePwshEscalation(args.sandbox_permissions, args.justification, exec, standingPolicy)
@@ -555,12 +559,15 @@ export function apply(ctx: Context, config: Config = {}): void {
           ? standingPolicy
           : { ...(standingPolicy as SandboxExecutionPolicy), mode: approvedMode }
         const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)
-        const workdir = resolveWorkdir(args.workdir, cwd)
+        const dshEnv = ctx.shellEnv.collect(exec)
+        const scratch = config.preferScratchDirectory ? dshEnv.DSH_WORK : undefined
+        const workdir = resolveWorkdir(args.workdir ?? scratch, cwd)
         const request: ShellExecRequest = {
           command: args.command,
+          ...scratch ? { env: { TEMP: scratch, TMP: scratch, TMPDIR: scratch } } : {},
           ...workdir !== undefined ? { workdir } : {},
           ...args.timeoutMs !== undefined ? { timeoutMs: args.timeoutMs } : {},
-          dshEnv: ctx.shellEnv.collect(exec),
+          dshEnv,
           ...policy !== undefined ? { sandboxPolicy: policy } : {},
         }
         if (args.run_in_background === true) {

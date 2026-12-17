@@ -7,6 +7,7 @@ import { Context } from '@deepseek-ai/cordis'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import { describe, expect, it } from 'vitest'
 import * as SkillWriting from '../src/index.ts'
+import { SKILL_NAMES } from '../src/shared.ts'
 
 const assets = fileURLToPath(new URL('../assets/', import.meta.url))
 
@@ -22,7 +23,7 @@ describe('bundled North writing skills', () => {
       await ctx.plugin(SkillRegistry)
       const fiber = await ctx.plugin(SkillWriting)
       const catalog = await ctx.skills.list()
-      expect(catalog.map(skill => skill.name).sort()).toEqual([...SkillWriting.SKILL_NAMES].sort())
+      expect(catalog.map(skill => skill.name).sort()).toEqual([...SKILL_NAMES].sort())
       for (const skill of catalog) {
         expect(skill.description.length).toBeLessThanOrEqual(500)
         expect(skill).toMatchObject({ source: 'bundled', provider: 'north-writing', invocation: { modelInvocable: true, userInvocable: true } })

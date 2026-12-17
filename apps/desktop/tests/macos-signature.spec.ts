@@ -86,6 +86,7 @@ describe('desktop macOS release signature', () => {
         signIgnore: ['/Contents/Resources/app\\.asar\\.unpacked/dsh(?:/|$)', '/Contents/Resources/runtime/primary-runtime(?:/|$)', '\\.pak$'],
       },
       dmg: {
+        title: 'North · 拖到应用程序或自选文件夹',
         format: 'ULMO',
         sign: true,
         writeUpdateInfo: false,

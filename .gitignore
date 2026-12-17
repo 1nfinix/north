@@ -32,6 +32,9 @@ mise.toml
 dist-exe/
 /dist/
 apps/desktop/.desktop-build/
+/.north-releases/
+/03-output/North-*.dmg
+/03-output/*/north.env
 apps/desktop/.desktop-dev/
 python/sdk-runtime/src/deepseek_harness_runtime/runtime/
 __pycache__/
@@ -55,9 +58,58 @@ packages/north/skill-writing/assets/chart/echarts.min.js
 
 # Local North model and proxy settings.
 apps/desktop/resources/north.env
+/apps/desktop/resources/external/north.env
+/apps/desktop/resources/development/north.env
+/apps/desktop/resources/internal/north.env
+/apps/desktop/resources/test/north.env
 # Generated company-signed CUA release record.
 /packages/experimental/cua-macos/cua-helper.json
 
 # Node heap snapshots and fatal-error reports that the source launchers write to the repository root.
 /Heap.*.heapsnapshot
 /report.*.json
+
+# Machine-local deployment files and generated upstream test fixtures.
+north.env
+north.env.*
+!/apps/desktop/resources/north.env.external
+/03-output/
+/.impeccable/
+/.github/workflows/build-exe-for-python-sdk.yml
+/.github/workflows/build-exe-for-ssh-helper.yml
+/.github/workflows/build-preview-cloudflare.yml
+/.github/workflows/ci-master.yml
+/.github/workflows/ci-python.yml
+/.github/workflows/ci-windows.yml
+/.github/workflows/ci.yml
+/.github/workflows/cua-helper-package-macos.yml
+/.github/workflows/cua-helper-package-windows.yml
+/.github/workflows/desktop-publish.yml
+/.github/workflows/desktop-rollout.yml
+/.github/workflows/docs-pages.yml
+/.github/workflows/e2e.yml
+/.github/workflows/expected-filenames.yml
+/.github/workflows/issue-lifecycle.yml
+/.github/workflows/issue-policy.yml
+/.github/workflows/macos-intel-package.yml
+/.github/workflows/macos-package.yml
+/.github/workflows/node-addon-system-release.yml
+/.github/workflows/node-addon-system.yml
+/.github/workflows/pi-ai-provider-e2e.yml
+/.github/workflows/plugin-compat-publish.yml
+/.github/workflows/plugin-compat.yml
+/.github/workflows/pr-check-after-approve.yml
+/.github/workflows/pr-check-on-base-branch.yml
+/.github/workflows/pr-check-on-head-branch.yml
+/.github/workflows/publish-ssh-helper.yml
+/.github/workflows/python-release.yml
+/.github/workflows/release-publish.yml
+/.github/workflows/release-vendor-publish.yml
+/.github/workflows/release-vendor.yml
+/.github/workflows/release.yml
+/.github/workflows/sandbox.yml
+/.github/workflows/stale-pull-requests.yml
+/.github/workflows/weighted-approval-machine.yml
+/.github/workflows/weighted-approval-review-event.yml
+/.github/workflows/weighted-approval.yml
+/.github/workflows/windows-package.yml

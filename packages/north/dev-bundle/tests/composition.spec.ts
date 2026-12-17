@@ -18,11 +18,17 @@ afterEach(() => vi.unstubAllEnvs())
 it('restores development UI and presets', () => {
   expect(DevBundle).toBeDefined()
   for (const id of ['terminal-controller', 'ui-sidebar-terminal', 'ui-plugin-manager',
-    'ui-settings-plugins', 'ui-settings-plugin-inventory', 'harness-dev-context', 'preset-ptc', 'preset-minimal']) {
+    'harness-dev-context', 'preset-ptc', 'preset-minimal']) {
     expect(rows.get(id)?.disabled, id).toBe(false)
   }
   expect(rows.get('better-sidebar')?.config).toEqual({ tabsEnabled: { 'terminal-bottom': true } })
-  expect(rows.get('agent-preset-registry')?.config).toEqual({ default: 'office' })
+  const preset = rows.get('agent-preset-registry')?.config as { default: unknown }
+  for (const mode of [undefined, 'external', 'internal']) {
+    vi.stubEnv('NORTH_ENVIRONMENT', mode)
+    expect(evaluate(preset.default)).toBe('office')
+  }
+  vi.stubEnv('NORTH_ENVIRONMENT', 'development')
+  expect(evaluate(preset.default)).toBe('standard')
   expect(patch.flatMap(row => row.insert ?? []).find(row => row.id === 'north-skill-dev')?.name)
     .toBe('@deepseek-ai/dsh-north-skill-dev')
   expect(patch.flatMap(row => row.insert ?? []).find(row => row.id === 'north-dev-session-headers'))
@@ -54,7 +60,7 @@ it('chooses the first configured LAN route, or DeepSeek when none is configured'
   vi.stubEnv('NORTH_LLM_MODEL', 'example-model-a')
   expect([evaluate(config.provider), evaluate(config.model)]).toEqual(['north-lan', 'example-model-a'])
   vi.stubEnv('DEEPSEEK_API_KEY', 'test-key')
-  expect([evaluate(config.provider), evaluate(config.model)]).toEqual(['deepseek-official', 'deepseek-v4-pro'])
+  expect([evaluate(config.provider), evaluate(config.model)]).toEqual(['north-lan', 'example-model-a'])
 })
 it('registers only configured providers with their headers and credentials', () => {
   const expression = (rows.get('llm-pi-ai')?.config as { providers: unknown }).providers

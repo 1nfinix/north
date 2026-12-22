@@ -87,7 +87,7 @@ describe('North local sensitive hook', () => {
     expect(diagnostics.join(' ')).not.toContain('zz-fake-secret-zz')
   })
 
-  it('limits a new branch to commits absent from remote-tracking refs', async () => {
+  it('excludes only commits already tracked by the public origin', async () => {
     const directory = repository()
     const commonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: directory, encoding: 'utf8' }).trim()
     writeFileSync(join(directory, commonDir, 'info/north-sensitive-patterns'), 'zz-fake-secret-zz\n')
@@ -97,13 +97,19 @@ describe('North local sensitive hook', () => {
     git(directory, 'add', 'check.txt')
     git(directory, 'commit', '-qm', 'zz-fake-secret-zz')
     const published = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
-    git(directory, 'update-ref', 'refs/remotes/origin/main', published)
+    git(directory, 'remote', 'add', 'origin', 'https://github.com/1nfinix/north.git')
+    git(directory, 'update-ref', 'refs/remotes/private/main', published)
     writeFileSync(join(directory, 'check.txt'), 'safe replacement\n')
     git(directory, 'add', 'check.txt')
     git(directory, 'commit', '-qm', 'safe follow-up')
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim()
     const input = `refs/heads/new ${head} refs/heads/new ${'0'.repeat(40)}\n`
+    const hits = [expect.stringContaining('提交信息命中'), 'check.txt:1: 命中本机敏感词']
+    expect(await checkSensitiveHook(directory, 'pre-push', input)).toEqual(hits)
+    git(directory, 'update-ref', 'refs/remotes/origin/main', published)
     expect(await checkSensitiveHook(directory, 'pre-push', input)).toEqual([])
+    git(directory, 'remote', 'set-url', 'origin', 'https://example.invalid/private.git')
+    expect(await checkSensitiveHook(directory, 'pre-push', input)).toEqual(hits)
   })
 
   it('blocks a sensitive commit message without revealing its literal', async () => {

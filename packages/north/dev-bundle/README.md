@@ -25,7 +25,7 @@ North applies this development capability layer after its office bundle. It enab
 <a id="use-this-package"></a>
 ## Use this package
 
-Desktop defaults to coding in development deployments and Office in external and internal deployments.
+Desktop defaults to coding in development deployments and Office in external and internal deployments. The chat preset identifies the assistant as North and names the current model.
 
 Local one-shot shells expose `DSH_WORKSPACE` and, in writable sessions with isolation enabled, `DSH_WORK`. Office commands default to scratch. Coding commands keep their project directory. The office `write` guard rejects new root-level files with common temporary or analysis script names. Explicit shell paths and patch operations still follow the existing file policy. Save user-requested scripts to the workspace after checking them. `present` rejects files under the managed cache or an active runner temp directory.
 

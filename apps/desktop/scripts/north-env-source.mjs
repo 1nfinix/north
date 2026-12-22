@@ -1,6 +1,17 @@
 import { lstatSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+/** Stable identifier for all North installations. */
+export const northAppId = 'io.github.1nfinix.north'
+
+/**
+ * Reject legacy or deployment-specific identities before invoking platform packaging tools.
+ * @param {NodeJS.ProcessEnv} env - Selected packaging settings.
+ */
+export function checkNorthAppId(env) {
+  if (env.DSH_DESKTOP_APP_ID !== northAppId) throw new Error(`North requires DSH_DESKTOP_APP_ID=${northAppId}`)
+}
+
 const external = fileURLToPath(new URL('../resources/north.env.external', import.meta.url))
 
 /**

@@ -241,6 +241,8 @@ Desktop 在 Host 启动后、打开工作区前检查模型 API Key 引用是否
 
 North 每个平台和架构使用一个安装包。macOS 用户可将镜像中的 `North.app` 拖到「应用程序」或其他可写文件夹。内网和外网默认使用办公助手，开发环境默认使用编程助手。
 
+各环境统一使用 `DSH_DESKTOP_APP_ID=io.github.1nfinix.north`。替换旧版前请备份 `~/.north`。若 Windows 提示存在旧版 North，请给旧版卸载程序传入 `/KEEP_APP_DATA` 保留数据。macOS 请在原目录替换应用。
+
 本机与 GitHub 均只打包 `resources/north.env.external`。`NORTH_ENV_PATH` 只能指定内容相同的普通文件。
 
 管理员将一份只读配置放在 `/Library/Application Support/North/north.env` 或 `C:\ProgramData\North\north.env`。文件缺失时默认外网。已有配置须通过所有者、目录、写权限和链接检查。验证失败时停止启动，请管理员检查权限。外网与开发环境只允许官方模型，内网只允许指定网关。个人配置和登录 Shell 可提供凭据及浏览器路径。

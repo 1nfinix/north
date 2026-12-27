@@ -11,6 +11,7 @@
     "src/shared.ts"
   ],
   "references": [
+    { "path": "../../util/error" },
     { "path": "../../../vendor/cosmokit" },
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },

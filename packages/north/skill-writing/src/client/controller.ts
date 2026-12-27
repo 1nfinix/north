@@ -15,7 +15,7 @@ export type OpenFolderOutcome = 'opened' | 'unavailable' | 'failed'
 const FILE_MANAGERS = ['finder', 'explorer'] as const
 
 /** A non-2xx listing answer; `directory` is the user folder when the route's 500 body names it. */
-export class NorthSkillsLoadError extends Error {
+export class NorthSkillsLoadError extends /* plain-error: the settings view reads the HTTP status and directory */ Error {
   /**
    * @param status - HTTP status of the listing answer.
    * @param directory - User skill folder from the failure body, when present.

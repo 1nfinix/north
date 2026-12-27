@@ -34,7 +34,7 @@ export function validateDocumentsDirectory(directory: string, platform: NodeJS.P
  */
 export function validateDocumentsSubdirectory(name: string): string {
   if (name === '' || name === '.' || name === '..' || /[\\/]/.test(name)) {
-    throw new Error(`Documents subdirectory must be one path segment: '${name}'`)
+    throw /* plain-error: the application directory constant must be one path segment */ new Error(`Documents subdirectory must be one path segment: '${name}'`)
   }
   return name
 }

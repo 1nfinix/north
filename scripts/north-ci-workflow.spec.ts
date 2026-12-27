@@ -33,10 +33,14 @@ describe('North CI', () => {
     const workflow: unknown = yaml.load(readFileSync(resolve(root, '.github/workflows/north-ci.yml'), 'utf8'))
     if (!isRecord(workflow) || !isRecord(workflow.jobs)) throw new TypeError('North CI must define jobs')
     expect(workflow.on).toEqual({
-      push: { branches: ['codex/north-public-*'] },
+      push: { branches: ['develop', 'codex/north-public-*'] },
       pull_request: { branches: ['main', 'develop', 'upstream-sync'] },
       workflow_dispatch: null,
     })
+    const files = workflow.jobs['public-files']
+    if (!isRecord(files)) throw new TypeError('Missing North public files check')
+    expect(steps(files)).toContainEqual({ run: 'node scripts/north-public-files.mjs' })
+    expect(workflow.jobs['upstream-report']).toMatchObject({ if: "github.event_name != 'pull_request'" })
     const job = workflow.jobs.static
     if (!isRecord(job)) throw new TypeError('North CI must define the static job')
     expect(job.env).toMatchObject({ NODE_OPTIONS: '--max-old-space-size=6144' })
@@ -167,7 +171,7 @@ it('pins every North job to the local Node version supported by the repository',
       jobs: Record<string, Record<string, unknown>>
     }
     const setup = Object.values(workflow.jobs).flatMap(steps).filter(step => String(step.uses).startsWith('actions/setup-node@'))
-    expect(setup).toHaveLength(name === 'ci' ? 4 : 1)
+    expect(setup).toHaveLength(name === 'ci' ? 6 : 1)
     for (const step of setup) {
       expect(step.with).toMatchObject({ 'node-version-file': '.node-version' })
       expect(step.with).not.toHaveProperty('node-version')

@@ -56,7 +56,7 @@ jobs:
 
       # Unsigned packaging reads only the application ID; it embeds no update feed or update policy.
       - name: Write unsigned packaging settings
-        run: Set-Content -Path apps/desktop/.env.windows -Value 'DSH_DESKTOP_APP_ID=com.deepseek.harness' -Encoding utf8
+        run: Set-Content -Path apps/desktop/.env.windows -Value 'DSH_DESKTOP_APP_ID=io.github.1nfinix.north' -Encoding utf8
 
       - name: Select external North defaults
         run: |

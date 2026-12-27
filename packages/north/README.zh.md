@@ -23,6 +23,8 @@ kind: "package-group"
 | 包 | 作用 | ctx 键 |
 |---|---|---|
 | [bundle](bundle/README.zh.md) | 配置层：品牌、局域网模型、办公预设、权限、关闭遥测 | — |
+| [dev-bundle](dev-bundle/README.zh.md) | 模型路由、编程预设和工作文件管理 | — |
+| [skill-dev](skill-dev/README.zh.md) | 内置开发技能 | — |
 | [ui-brand](ui-brand/README.zh.md) | 侧栏与首屏的品牌占位，以及图标生成流程 | — |
 | [skill-writing](skill-writing/README.zh.md) | 十一个内置技能：办公写作、汇报 PPT、图表、网页检查、网页制作和技能创建 | — |
 

@@ -35,7 +35,7 @@ function storage(bytes: number): string {
   return bytes.toLocaleString(undefined, { style: 'unit', unit: units[index], maximumFractionDigits: 1 })
 }
 
-class DamagedPreferences extends Error {}
+class DamagedPreferences extends /* plain-error: only HTTP 422 offers a preference reset in this view */ Error {}
 
 function requestError(error: unknown) {
   return error instanceof DamagedPreferences ? 'filesDamaged' : 'filesError'
@@ -50,7 +50,7 @@ async function request(action?: 'settings' | 'cleanup' | 'reset', settings?: Inv
     },
   } : {})
   if (response.status === 422) throw new DamagedPreferences()
-  if (!response.ok) throw new Error(String(response.status))
+  if (!response.ok) throw /* plain-error: non-422 responses use the local retry state */ new Error(String(response.status))
   return await response.json() as Inventory
 }
 

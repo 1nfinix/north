@@ -1,5 +1,6 @@
 /** North development capability layer and request-local Session header contributor. */
 
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import { randomUUID } from 'node:crypto'
 import { BlockList, isIP } from 'node:net'
 import type { Context } from '@deepseek-ai/cordis'
@@ -34,9 +35,9 @@ function allowedGateways(flag: string | undefined): Map<string, string> | undefi
     suffix, key: `NORTH_LLM${suffix}_BASE_URL`, pin: process.env[`NORTH_LLM${suffix}_PINNED_URL`],
   }))
   const pinned = slots.some(slot => slot.pin !== undefined)
-  if (pinned && flag !== '1') throw new Error('Pinned gateways require NORTH_LAN_ONLY=1')
+  if (pinned && flag !== '1') throw new HarnessError('Pinned gateways require NORTH_LAN_ONLY=1', 'NORTH_MODEL_CONFIG')
   if (flag === undefined || flag === '0') return undefined
-  if (flag !== '1') throw new Error('NORTH_LAN_ONLY must be 0 or 1')
+  if (flag !== '1') throw new HarnessError('NORTH_LAN_ONLY must be 0 or 1', 'NORTH_MODEL_CONFIG')
   const networks = new BlockList()
   networks.addSubnet('10.0.0.0', 8)
   networks.addSubnet('172.16.0.0', 12)
@@ -47,20 +48,20 @@ function allowedGateways(flag: string | undefined): Map<string, string> | undefi
   const gateways = new Map<string, string>()
   for (const { suffix, key, pin } of slots) {
     const raw = process.env[key]
-    if (pinned && (pin !== raw || pin === '')) throw new Error(`${key} must match its pinned gateway`)
+    if (pinned && (pin !== raw || pin === '')) throw new HarnessError(`${key} must match its pinned gateway`, 'NORTH_MODEL_CONFIG')
     if (!raw) continue
     const url = URL.parse(raw)
     const host = url?.hostname.replace(/^\[|\]$/gu, '') ?? ''
     if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
       || !isIP(host)) {
-      throw new Error(`${key} requires an HTTP(S) IP address without credentials, query or fragment`)
+      throw new HarnessError(`${key} requires an HTTP(S) IP address without credentials, query or fragment`, 'NORTH_MODEL_CONFIG')
     }
     if (!pinned && !networks.check(host, isIP(host) === 6 ? 'ipv6' : 'ipv4')) {
-      throw new Error(`${key} must use a private or loopback IP address in LAN-only mode`)
+      throw new HarnessError(`${key} must use a private or loopback IP address in LAN-only mode`, 'NORTH_MODEL_CONFIG')
     }
     gateways.set(suffix ? 'north-lan-' + suffix : 'north-lan', url.href)
   }
-  if (!gateways.size) throw new Error('NORTH_LAN_ONLY requires a configured LAN gateway')
+  if (!gateways.size) throw new HarnessError('NORTH_LAN_ONLY requires a configured LAN gateway', 'NORTH_MODEL_CONFIG')
   return gateways
 }
 
@@ -73,16 +74,16 @@ function allowedGateways(flag: string | undefined): Map<string, string> | undefi
 export function apply(ctx: Context, config: Config): void {
   const gateways = allowedGateways(config.lanOnly)
   const external = process.env.NORTH_ENVIRONMENT === 'external' || process.env.NORTH_ENVIRONMENT === 'development'
-  if (external && gateways) throw new Error('North 外网或开发环境不能使用内网模型。')
+  if (external && gateways) throw new HarnessError('North 外网或开发环境不能使用内网模型。', 'NORTH_MODEL_ROUTE')
   if (external) {
     ctx.on('llm/stream', (request, next) => {
-      if (request.provider !== 'deepseek-official') throw new Error('North 当前环境仅允许外网模型。')
+      if (request.provider !== 'deepseek-official') throw new HarnessError('North 当前环境仅允许外网模型。', 'NORTH_MODEL_ROUTE')
       return next()
     })
   }
   if (gateways) {
     ctx.on('llm/stream', (request, next) => {
-      if (!gateways.has(request.provider)) throw new Error('North 仅允许内网模型，请切换到已配置的内网线路。')
+      if (!gateways.has(request.provider)) throw new HarnessError('North 仅允许内网模型，请切换到已配置的内网线路。', 'NORTH_MODEL_ROUTE')
       return next()
     })
   }
@@ -90,7 +91,7 @@ export function apply(ctx: Context, config: Config): void {
   if (root) ctx.inject(['sandbox', 'sandboxPolicy', 'shellEnv'], (scope) => { registerWorkspaceHygiene(scope, root, !!gateways) })
   ctx.on('llm-pi-ai/request-headers', (request, headers, next) => {
     if (gateways && (!gateways.has(request.provider) || URL.parse(request.baseURL)?.href !== gateways.get(request.provider))) {
-      throw new Error('North 内网模型地址与启动配置不一致。')
+      throw new HarnessError('North 内网模型地址与启动配置不一致。', 'NORTH_MODEL_ROUTE')
     }
     const id = request.sessionId ?? randomUUID()
     for (const header of config.headers) headers.set(header, id)

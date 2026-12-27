@@ -90,6 +90,7 @@ it('registers only configured providers with their headers and credentials', () 
 
 const presetSources = [
   ['preset-standard', '../../../bundle/web-app/presets/standard.patch.yml'],
+  ['preset-chat', '../../../bundle/web-app/presets/chat.patch.yml'],
   ['preset-ptc', '../../../bundle/web-app/presets/ptc.patch.yml'],
   ['preset-minimal', '../../../bundle/web-app/presets/minimal.patch.yml'],
   ['preset-cordis', '../../../bundle/web-app/presets/cordis.patch.yml'],
@@ -112,7 +113,13 @@ function compactionPolicies(id: string, path: string) {
   const policies = backend?.config?.modelPolicies
   if (backend !== undefined) delete backend.config
   if (preset?.disabled === false) delete preset.disabled
-  expect(preset).toEqual(applyEntryPatches([], source, () => {}).data.find(row => row.id === id))
+  const expected = applyEntryPatches([], source, () => {}).data.find(row => row.id === id)
+  if (id === 'preset-chat') {
+    const original = expected?.config as { plugins: { id: string; config: { prefix: string } }[] }
+    const persona = original.plugins.find(row => row.id === 'persona')!
+    persona.config.prefix = '你是诺思（North）聊天助手，由 {{model}} 模型驱动。'
+  }
+  expect(preset).toEqual(expected)
   return policies
 }
 

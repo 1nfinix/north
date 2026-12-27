@@ -1,6 +1,7 @@
 - complementary "会话面板":
   - region "环境":
-    - heading "环境" [level=2]
+    - heading "环境" [level=2]:
+      - button "环境" [expanded]
     - text: {{workspace}} {{workspaceParent}}
 - text: "Use the bash tool to run exactly: echo WEB_E2E_OK. Then reply with the single word DONE and stop. {{clock}}"
 - button "复制"
@@ -15,6 +16,10 @@
 - textbox "发消息或创建任务, / 调用指令, @ 文件或对话"
 - button "添加文件或调用指令"
 - button "访问模式，当前：工作区内修改": 工作区内修改
+- button "Agent 预设：标准模式": 标准模式
+- note "开始对话前可以切换模式":
+  - text: 开始对话前可以切换模式 会话模式会影响工具调用、工作方式等，执行任务可选用「标准模式」，聊天和日常搜索可用「聊天模式」。
+  - button "关闭"
 - button "选择模型，当前 DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "发送消息" [disabled]
 - button "1 轮 2 步 · {{throughput}} tok/s": 1 轮 2 步{{throughput}} tok/s

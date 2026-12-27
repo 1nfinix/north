@@ -2,7 +2,7 @@
 
 North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT）的桌面应用，面向日常办公和软件开发。所有用户都能在 Agent 预设中选择编程预设；内网和外网新会话默认使用「办公助手」（`office`），开发环境默认使用「编程助手」（`standard`）。North 连接已配置的局域网 vLLM / OpenAI 兼容网关，也可在有网络与密钥时使用 DeepSeek 官方模型。
 
-- 稳定分支：`main`，基于上游 dsh v0.2.3-alpha.4（2026-12-07 合并 `upstream/master`）；上游远程名为 `upstream`。
+- 稳定分支为 `main`。本版本开发基线为上游 dsh v0.3.0-rc.3，上游远程名为 `upstream`。
 - North 技能与品牌代码位于 `packages/north/`；对上游文件的改动见下方清单，合并上游时逐项检查。
 - 保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；关于页写明「基于 DeepSeek Harness (MIT)」。
 - North 与原 North Dev 共用一个桌面应用和安装包。旧 `~/.north-dev/` 数据保留，统一版默认使用 `~/.north/`。
@@ -213,6 +213,12 @@ North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 
 `.node-version` 固定 North 的开发、CI 和桌面打包版本。更新上游后若根 `package.json` 的 Node 24 最低版本提高，同步更新此文件并运行 `scripts/north-ci-workflow.spec.ts`。macOS 和 Linux 可用 `scripts/north-pnpm` 代替 `pnpm`，例如 `scripts/north-pnpm exec node -v`。入口优先使用已安装的 `~/.local/share/north/node-v<版本>-<系统>-<架构>/bin`，否则检查当前 Node。版本不符会退出，不安装软件，也不改变当前终端。Windows 在运行 pnpm 前用本地版本管理器选择文件指定的版本。
 
+## 开发检查
+
+本机推送新分支时，仅当 `origin` 指向公开库 `1nfinix/north` 才排除其已跟踪的提交。其他远端的历史仍须检查。
+
+从 `develop` 创建主题分支，通过 PR 合入。推送到 `develop` 或向三个长期分支提出 PR 时会运行 North CI。`North public files` 独立检查 Git 索引中的部署文件和工作流。推送和手动运行还会只读获取上游 master，在任务摘要列出差异统计，完整路径清单保存在日志中。提交和推送钩子逐行读取 Git 输出，本机敏感词列表位于 Git 公共目录下的 `info/north-sensitive-patterns`，未配置时仅跳过本机词表检查。
+
 ## 合并上游
 
 以 `main` 为稳定分支，`develop` 集成开发变更，`upstream-sync` 用于合并公开上游。首次克隆请用 `git remote add upstream https://github.com/deepseek-ai/deepseek-harness.git` 登记上游。合并前先将同步分支快进至当前稳定版本。合并后把上游工作流的变更移入 `.github/upstream-workflows/`，只在 `.github/workflows/` 跟踪 North CI 和两个桌面打包工作流。检查 `git diff --cached --name-status`，避免无意启用上游发布和定时任务。本地执行上游测试前先在干净检出中运行 `node scripts/north-prepare-workflows.mjs`，冲突时先核对文件内容。通过合并请求将已验收的变更送入开发分支，再合入稳定分支。
@@ -274,7 +280,7 @@ git merge upstream/master
 
 1. 安装 Node 24、Git、Python 3、Visual Studio C++ Build Tools 与 Windows SDK；`corepack enable`。
 2. 克隆本仓库并切到 `main` 分支，运行 `pnpm install --frozen-lockfile`。
-3. 复制 `apps/desktop/.env.windows.example` 为 `apps/desktop/.env.windows`，设置 `DSH_DESKTOP_APP_ID=com.<公司>.north`。
+3. 复制 `apps/desktop/.env.windows.example` 为 `apps/desktop/.env.windows`，设置 `DSH_DESKTOP_APP_ID=io.github.1nfinix.north`。
 4. 检查配置：`pnpm --dir apps/desktop run check:package`。
 5. 打包：`pnpm --dir apps/desktop run package:win:x64:unsigned`，产物在 `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/`。
 6. 把安装包改名为 `North-<版本>-win-x64-setup.exe`，记录 SHA-256（`certutil -hashfile <文件> SHA256`）。

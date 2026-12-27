@@ -31,6 +31,15 @@ ManifestDPIAware true
 !macroend
 
 !macro customInit
+  ; The former application ID also belongs to DeepSeek Harness. Never uninstall by GUID alone.
+  !define /ifndef NORTH_LEGACY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\7808434f-469e-5eba-848e-edf64d3b94ce"
+  ReadRegStr $0 HKCU "${NORTH_LEGACY_KEY}" DisplayName
+  ${If} $0 == "North"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_LEGACY_NORTH)" /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  ClearErrors
   ${If} ${isForAllUsers}
     MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_PER_USER)" /SD IDOK
     SetErrorLevel 2

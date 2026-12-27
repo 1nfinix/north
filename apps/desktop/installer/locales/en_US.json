@@ -24,6 +24,7 @@
     "INSTALLER_PATH_OWNERSHIP": "Choose an empty folder or the registered North installation folder.",
     "INSTALLER_PATH_WRITABLE": "This location is not writable. Choose a folder available to the current user.",
     "INSTALLER_DISK_SPACE": "There is not enough free disk space. Choose another location.",
+    "INSTALLER_LEGACY_NORTH": "Back up your data. Run the previous North uninstaller with /KEEP_APP_DATA, then restart setup.",
     "INSTALLER_PER_USER": "This installer supports the current user only. Uninstall the existing all-users installation first.",
     "INSTALLER_EXTRACT_FAILED": "The application files could not be extracted.",
     "INSTALLER_EXTRACT_HINT": "Security software may have blocked a file, or the disk may be full. Close this installer and try again. If it keeps failing, send us the error details below.",

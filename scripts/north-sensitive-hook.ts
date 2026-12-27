@@ -54,6 +54,13 @@ export function checkAddedLines(diff: string, patterns: string[]): string[] {
   return diagnostics
 }
 
+// Only the public origin can establish prior publication. A private mirror may already contain the entire branch.
+function newBranchRange(cwd: string, sha: string): string[] {
+  const remotes = execFileSync('git', ['remote', '-v'], { cwd, encoding: 'utf8' })
+  const publicOrigin = /^origin\s+(?:(?:https|ssh):\/\/(?:git@)?github\.com\/|git@github\.com:)1nfinix\/north(?:\.git)?\s+\(fetch\)$/mu
+  return publicOrigin.test(remotes) ? [sha, '--not', '--remotes=origin'] : [sha]
+}
+
 /** @param cwd - Git worktree. @param mode - Hook phase. @param pushInput - Git pre-push ref lines. @returns Safe diagnostics. */
 export async function checkSensitiveHook(cwd: string, mode: 'staged' | 'pre-push', pushInput = ''): Promise<string[]> {
   const patterns = readSensitivePatterns(cwd)
@@ -69,7 +76,7 @@ export async function checkSensitiveHook(cwd: string, mode: 'staged' | 'pre-push
     if (!localRef || !localSha || /^0+$/u.test(localSha)) continue
     const range = remoteSha && !/^0+$/u.test(remoteSha)
       ? [`${remoteSha}..${localSha}`]
-      : [localSha, '--not', '--remotes']
+      : newBranchRange(cwd, localSha)
     let sha = ''
     await scanGit(cwd, ['log', '--format=%x00%H%n%B', ...options, ...range], (line) => {
       if (line.startsWith('\0')) sha = line.slice(1, 13)

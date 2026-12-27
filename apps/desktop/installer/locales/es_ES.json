@@ -24,6 +24,7 @@
     "INSTALLER_PATH_OWNERSHIP": "Elija una carpeta vacía o la carpeta de instalación registrada de North.",
     "INSTALLER_PATH_WRITABLE": "Esta ubicación no se puede escribir. Elija una carpeta disponible para el usuario actual.",
     "INSTALLER_DISK_SPACE": "No hay suficiente espacio libre en disco. Elija otra ubicación.",
+    "INSTALLER_LEGACY_NORTH": "Haz una copia de seguridad. Ejecuta el desinstalador de la versión anterior de North con /KEEP_APP_DATA y vuelve a iniciar la instalación.",
     "INSTALLER_PER_USER": "Este instalador solo admite el usuario actual. Primero desinstale la instalación existente para todos los usuarios.",
     "INSTALLER_EXTRACT_FAILED": "No se pudieron extraer los archivos de la aplicación.",
     "INSTALLER_EXTRACT_HINT": "Es posible que el software de seguridad haya bloqueado un archivo o que el disco esté lleno. Cierra este instalador y vuelve a intentarlo. Si sigue fallando, envíenos los detalles del error a continuación.",

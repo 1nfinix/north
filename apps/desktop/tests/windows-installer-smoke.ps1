@@ -128,7 +128,13 @@ function Run-Silent([string]$Arguments, [int]$Code) {
     if (-not $process.WaitForExit(60000)) { throw 'Silent setup did not exit' }
     if ($process.ExitCode -ne $Code) { throw "Silent setup returned $($process.ExitCode), expected $Code" }
 }
+$legacyKey = "HKCU:\Software\NorthLegacyTest-$RegistryKey"
+New-Item -Path $legacyKey -ErrorAction Stop | Out-Null
 try {
+    Set-ItemProperty -LiteralPath $legacyKey -Name DisplayName -Value 'North'
+    Run-Silent ('/S /D=' + $installPath) 2
+    if (Test-Path -LiteralPath $appPath) { throw 'Legacy North must be removed before installation' }
+    Set-ItemProperty -LiteralPath $legacyKey -Name DisplayName -Value 'DeepSeek Harness'
     $process = Start-Setup light
     $results.Add('welcome-presented-on-first-show')
     $window = [InstallerCapture]::Find($process.Id)
@@ -263,6 +269,7 @@ try {
     Write-Output "Installer check failed: $_"
     throw
 } finally {
+    Remove-Item -LiteralPath $legacyKey
     foreach ($process in $processes) {
         if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
         $process.Dispose()

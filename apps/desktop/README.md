@@ -241,6 +241,8 @@ The welcome window follows system appearance with the design’s Platform light/
 
 North ships one installer per platform and architecture. On macOS, drag `North.app` from the disk image to Applications or another writable folder. Internal and external deployments default to Office. Development deployments default to coding.
 
+All deployments use `DSH_DESKTOP_APP_ID=io.github.1nfinix.north`. Back up `~/.north` before replacing a legacy installation. If Windows reports a legacy North registration, run the previous North uninstaller with `/KEEP_APP_DATA`. On macOS, replace the previous app in its existing folder.
+
 Local and GitHub builds package only `resources/north.env.external`. An optional `NORTH_ENV_PATH` must name a regular file with identical defaults.
 
 Administrators place one read-only file at `/Library/Application Support/North/north.env` or `C:\ProgramData\North\north.env`. A missing file selects external mode. Desktop stops on untrusted ownership, write access, links or failed permission checks. Ask an administrator to check both the directory and file. External and development deployments allow only the official provider. Internal deployments allow only configured gateways. Personal settings and the login shell can supply credentials and a browser path.

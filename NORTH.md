@@ -215,6 +215,8 @@ North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 
 ## 开发检查
 
+本机推送新分支时，仅当 `origin` 指向公开库 `1nfinix/north` 才排除其已跟踪的提交。其他远端的历史仍须检查。
+
 从 `develop` 创建主题分支，通过 PR 合入。推送到 `develop` 或向三个长期分支提出 PR 时会运行 North CI。`North public files` 独立检查 Git 索引中的部署文件和工作流。推送和手动运行还会只读获取上游 master，在任务摘要列出差异统计，完整路径清单保存在日志中。提交和推送钩子逐行读取 Git 输出，本机敏感词列表位于 Git 公共目录下的 `info/north-sensitive-patterns`，未配置时仅跳过本机词表检查。
 
 ## 合并上游
@@ -278,7 +280,7 @@ git merge upstream/master
 
 1. 安装 Node 24、Git、Python 3、Visual Studio C++ Build Tools 与 Windows SDK；`corepack enable`。
 2. 克隆本仓库并切到 `main` 分支，运行 `pnpm install --frozen-lockfile`。
-3. 复制 `apps/desktop/.env.windows.example` 为 `apps/desktop/.env.windows`，设置 `DSH_DESKTOP_APP_ID=com.<公司>.north`。
+3. 复制 `apps/desktop/.env.windows.example` 为 `apps/desktop/.env.windows`，设置 `DSH_DESKTOP_APP_ID=io.github.1nfinix.north`。
 4. 检查配置：`pnpm --dir apps/desktop run check:package`。
 5. 打包：`pnpm --dir apps/desktop run package:win:x64:unsigned`，产物在 `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/`。
 6. 把安装包改名为 `North-<版本>-win-x64-setup.exe`，记录 SHA-256（`certutil -hashfile <文件> SHA256`）。

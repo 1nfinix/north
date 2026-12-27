@@ -24,6 +24,7 @@
     "INSTALLER_PATH_OWNERSHIP": "Choisissez un dossier vide ou le dossier d'installation North enregistré.",
     "INSTALLER_PATH_WRITABLE": "Cet emplacement n'est pas accessible en écriture. Choisissez un dossier disponible pour l'utilisateur actuel.",
     "INSTALLER_DISK_SPACE": "Il n'y a pas assez d'espace disque libre. Choisissez un autre emplacement.",
+    "INSTALLER_LEGACY_NORTH": "Sauvegardez vos données. Lancez le programme de désinstallation de la version précédente de North avec /KEEP_APP_DATA, puis relancez l’installation.",
     "INSTALLER_PER_USER": "Ce programme d'installation prend en charge uniquement l'utilisateur actuel. Désinstallez d’abord l’installation existante pour tous les utilisateurs.",
     "INSTALLER_EXTRACT_FAILED": "Les fichiers de l'application n'ont pas pu être extraits.",
     "INSTALLER_EXTRACT_HINT": "Un logiciel de sécurité a peut-être bloqué un fichier ou le disque est peut-être plein. Fermez ce programme d'installation et réessayez. Si l'échec persiste, envoyez-nous les détails de l'erreur ci-dessous.",

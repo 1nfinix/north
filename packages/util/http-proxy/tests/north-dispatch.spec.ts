@@ -47,3 +47,28 @@ it('never sends other paths on a model origin directly through a web rule', () =
   expect(route(new URL(gateway.href + '?mode=other'), network('198.51.100.2'))).toBe('deny')
   expect(route(new URL('/models', gateway), network('192.0.2.8'))).toBe('deny')
 })
+
+it('restricts services to their configured origin and path prefix', () => {
+  const base = deployment('internal')
+  const route = northRoute({ get: key => key === 'NORTH_WEB_SEARCH_BASE_URL' ? { value: 'https://service.invalid/search' } : base.get(key) })
+  expect(route(new URL('https://service.invalid/search'), {})).toBe('direct')
+  expect(route(new URL('https://service.invalid/search/list'), {})).toBe('direct')
+  expect(route(new URL('https://service.invalid/search-other'), {})).toBe('deny')
+  expect(route(new URL('https://user@service.invalid/search'), {})).toBe('deny')
+  expect(route(gateway, { removed: undefined })).toBe('deny')
+})
+
+it('rejects mismatched request origins and releases direct-only dispatchers through both destroy overloads', async () => {
+  const env = deployment('development')
+  const direct = { get: (key: string) => key === 'NORTH_PROXY' ? undefined : env.get(key) }
+  const first = await createRouteDispatcher(direct)
+  try {
+    expect(() => first.dispatch({ origin: gateway.origin, path: '//other.invalid/', method: 'GET' }, {})).toThrow('目标')
+  } finally {
+    await first.destroy()
+  }
+  const second = await createRouteDispatcher(env)
+  await new Promise<void>((resolve) => { second.destroy(() => { resolve() }) })
+  const third = await createRouteDispatcher(direct)
+  await new Promise<void>((resolve) => { third.destroy(new Error('shutdown'), () => { resolve() }) })
+})

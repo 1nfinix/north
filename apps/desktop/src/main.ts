@@ -31,7 +31,7 @@ import {
   type MenuItemConstructorOptions,
 } from 'electron'
 import { resolveDesktopPaths } from './paths.ts'
-import { applyNorthEnvironment, northHostEnvironment } from './north-env.ts'
+import { applyNorthEnvironment, NorthEnvironmentError, northHostEnvironment } from './north-env.ts'
 import { DesktopProjectManager } from './project-manager.ts'
 import { createDesktopSharedTextures } from './shared-texture/main.ts'
 import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
@@ -99,13 +99,14 @@ let deploymentWarning: string | undefined
 if (process.platform === 'win32') {
   try {
     deploymentWarning = applyWindowsNorth()
-    if (!process.env.DSH_HOME) throw new Error('North 数据目录不可用。')
+    if (!process.env.DSH_HOME) throw new NorthEnvironmentError('DSH_HOME', '数据目录不可用。')
     const data = join(process.env.DSH_HOME, 'desktop')
     mkdirSync(data, { recursive: true })
     app.setPath('userData', data)
     app.setPath('sessionData', data)
   } catch (error) {
-    deploymentFailure = error instanceof Error && error.name === 'NorthEnvironmentError' ? error : new Error('North 无法初始化用户配置目录。')
+    deploymentFailure = error instanceof NorthEnvironmentError ? error
+      : new NorthEnvironmentError('DSH_HOME', '无法初始化用户配置目录。', { cause: error })
   }
 }
 const restricted = process.platform === 'win32' && process.env.NORTH_LAN_ONLY === '1'
@@ -1018,7 +1019,7 @@ async function main(): Promise<void> {
   })
   let channelRequests = 0
   const changeChannel = async (channel: unknown, unlock: boolean): Promise<DesktopChannelChangeResult> => {
-    if (restricted) throw new Error('当前环境已关闭在线更新。')
+    if (restricted) throw new NorthEnvironmentError('NORTH_ENVIRONMENT', '当前环境已关闭在线更新。')
     if (!isDesktopUpdateChannel(channel)) throw new Error('desktop update: unsupported channel')
     if (channelState === undefined) throw new Error('desktop update: settings are not initialized')
     if (channel === 'nightly' && !channelState.unlocked && !unlock) {

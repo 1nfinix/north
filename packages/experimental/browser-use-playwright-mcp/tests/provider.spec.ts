@@ -37,3 +37,14 @@ it('rejects malformed endpoints before mounting any browser resources', () => {
   expect(() => { Provider.apply(new Context(), Provider.Config({ mode: 'attach', endpoint: 'http://localhost:bad/path' })) }).toThrow('browser endpoint')
   expect(mountSessionMcp).not.toHaveBeenCalled()
 })
+
+it('only launches isolated browsers with explicitly allowed sites on restricted deployments', () => {
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  vi.stubEnv('NORTH_WEB_ALLOWED_ORIGINS', '')
+  Provider.apply(new Context(), Provider.Config({ mode: 'launch' }))
+  vi.stubEnv('NORTH_WEB_ALLOWED_ORIGINS', 'https://a.invalid, https://b.invalid')
+  Provider.apply(new Context(), Provider.Config({ mode: 'attach', endpoint: 'https://a.invalid' }))
+  expect(mountSessionMcp).not.toHaveBeenCalled()
+  Provider.apply(new Context(), Provider.Config({ mode: 'launch' }))
+  expect(vi.mocked(mountSessionMcp).mock.calls[0]![1].args).toContain('https://a.invalid;https://b.invalid')
+})

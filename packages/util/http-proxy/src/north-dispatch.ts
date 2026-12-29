@@ -49,7 +49,7 @@ export function northRoute(env: EnvLookup): Route {
  * @returns Dispatcher owning both pools.
  */
 export async function northDispatcher(env: EnvLookup): Promise<Dispatcher> {
-  const { Agent, ProxyAgent, Dispatcher: Base } = await import('undici')
+  const { Agent, ProxyAgent, Dispatcher: Base, errors } = await import('undici')
   const route = northRoute(env)
   const address = env.get('NORTH_PROXY')?.value
   const proxy = address ? new ProxyAgent({ uri: address, allowH2: false }) : undefined
@@ -69,11 +69,11 @@ export async function northDispatcher(env: EnvLookup): Promise<Dispatcher> {
 
     override dispatch(options: Dispatcher.DispatchOptions, handler: Dispatcher.DispatchHandler): boolean {
       const url = new URL(options.path, String(options.origin))
-      if (url.origin !== new URL(String(options.origin)).origin) throw new Error('North 请求目标不一致。')
+      if (url.origin !== new URL(String(options.origin)).origin) throw new errors.InvalidArgumentError('North 请求目标不一致。')
       const choice = route(url)
       if (choice === 'direct') return direct.dispatch(options, handler)
       if (choice === 'proxy' && proxy) return proxy.dispatch(options, handler)
-      throw new Error('North 已阻止该连接，请检查当前网络和服务配置。')
+      throw new errors.UndiciError('North 已阻止该连接，请检查当前网络和服务配置。')
     }
   }
   return new Routes()

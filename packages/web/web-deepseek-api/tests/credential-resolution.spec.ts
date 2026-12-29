@@ -769,3 +769,17 @@ describe('provider registration', () => {
     })
   })
 })
+
+it('only resolves explicitly configured search services on restricted deployments', async () => {
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  vi.stubEnv('NORTH_WEB_SEARCH_BASE_URL', undefined)
+  try {
+    const { ctx } = await mount({ environment: { NORTH_WEB_SEARCH_API_KEY: 'fixture' } })
+    expect(await ready(ctx, 'search', undefined)).toBe(false)
+    await expect(operate(ctx, 'search')).rejects.toThrow('NORTH_WEB_SEARCH_BASE_URL')
+    vi.stubEnv('NORTH_WEB_SEARCH_BASE_URL', OWN)
+    expect(await ready(ctx, 'search', undefined)).toBe(true)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

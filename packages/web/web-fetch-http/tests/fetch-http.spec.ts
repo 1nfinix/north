@@ -562,3 +562,15 @@ describe('web-fetch-http plugin registration', () => {
     await fiber.dispose()
   })
 })
+
+it('requires an explicit site before direct fetching on restricted deployments', async () => {
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  vi.stubEnv('NORTH_WEB_ALLOWED_ORIGINS', undefined)
+  try {
+    await expect(provider().fetch({ url: base })).rejects.toThrow('NORTH_WEB_ALLOWED_ORIGINS')
+    vi.stubEnv('NORTH_WEB_ALLOWED_ORIGINS', base)
+    await expect(provider().fetch({ url: base })).resolves.toBeDefined()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

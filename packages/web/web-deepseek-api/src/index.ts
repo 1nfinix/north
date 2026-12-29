@@ -213,8 +213,9 @@ function resolveTarget(
   const { subject, prefix, path } = CAPABILITY[capability]
   const guidance = (custom: boolean): DeepSeekWebGuidance =>
     ({ subject, plugin: name, custom, baseURLField: `${prefix}BaseURL`, apiKeyEnvField: `${prefix}ApiKeyEnv` })
-  if (process.env.NORTH_WINDOWS_RESTRICTED === '1' && !own.baseURL) {
-    return { guidance: guidance(true), auth: { sources: [], missingCredentialMessage: '请配置 NORTH_WEB_' + capability.toUpperCase() + '_BASE_URL。' } }
+  if (process.env.NORTH_WINDOWS_RESTRICTED === '1' && !nonEmpty(own.baseURL)) {
+    const message = '请配置 NORTH_WEB_' + capability.toUpperCase() + '_BASE_URL。'
+    return { guidance: guidance(true), auth: { sources: [{ kind: 'misconfigured', message }] } }
   }
   const ownBaseURL = nonEmpty(own.baseURL), ownRef = nonEmpty(own.ref)
   if (ownBaseURL !== undefined || ownRef !== undefined) {

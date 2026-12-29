@@ -683,3 +683,17 @@ it('gives a new document a new fetch time within the same millisecond', async ()
   expect((await read(market, URL_A)).fetchedAt).toBe(1000)
   expect((await read(market, URL_A, true)).fetchedAt).toBe(1001)
 })
+
+it('uses only the deployment index and rejects user overrides in restricted mode', async () => {
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  vi.stubEnv('NORTH_PLUGIN_MARKET_INDEX_URL', undefined)
+  try {
+    const { market } = await mount({ indexes: [URL_A] })
+    expect(market.listIndexes()).toEqual([])
+    await expect(market.setIndexes([URL_A])).rejects.toThrow('NORTH_PLUGIN_MARKET_INDEX_URL')
+    vi.stubEnv('NORTH_PLUGIN_MARKET_INDEX_URL', 'https://mirror.invalid/index')
+    expect(market.listIndexes()).toMatchObject([{ url: 'https://mirror.invalid/index' }])
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

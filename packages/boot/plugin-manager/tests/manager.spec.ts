@@ -2807,3 +2807,24 @@ it('expands a cited installed bundle into model context before the step', async 
     patchPath: join(dir, 'cordis.patch.yml'),
   })
 })
+
+it('pins inspection, installation and updates to the deployment registry without Git fallback', async () => {
+  const { manager, dir } = await fixture('startup')
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  vi.stubEnv('NORTH_PLUGIN_REGISTRY_URL', undefined)
+  onTestFinished(() => { vi.unstubAllEnvs() })
+  await expect(manager.registries()).rejects.toThrow('NORTH_PLUGIN_REGISTRY_URL')
+  const mirror = 'https://mirror.invalid/'
+  vi.stubEnv('NORTH_PLUGIN_REGISTRY_URL', mirror)
+  const options = { registry: MIRROR }
+  expect(await manager.inspect(GIT_A)).toMatchObject({ problem: 'invalid-spec' })
+  expect(await manager.installBundle(GIT_A)).toMatchObject({ error: { code: 'invalid-spec' } })
+  const pnpm = vi.spyOn(operations, 'runProfilePnpm').mockResolvedValue({ exitCode: 1, output: 'stop', truncated: false, logPath: 'pnpm.log', kind: 'unknown' })
+  onTestFinished(() => { pnpm.mockRestore() })
+  viewAnswers(extraRegistry)
+  expect(await manager.listVersions('extra', options)).toMatchObject({ registry: mirror })
+  expect(await manager.updateBundle('extra', '2.0.0', options)).toMatchObject({ step: 'check' })
+  expect(await manager.installBundle('new-bundle', options)).toMatchObject({ registries: [mirror] })
+  installedFromGit(dir)
+  expect(await manager.updateBundle('extra', '1.1.0')).toMatchObject({ result: { error: { diagnostic: '请使用配置的插件镜像。' } } })
+})

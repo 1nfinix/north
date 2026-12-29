@@ -1184,3 +1184,15 @@ describe('toStreamChunks defensive branches', () => {
     expect(chunks[0]).toEqual({ type: 'tool-call-delta', index: 0, id: '', argumentsDelta: '{}' })
   })
 })
+
+it('redacts upstream diagnostics for restricted model failures and cancellations', () => {
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  try {
+    for (const stopReason of ['aborted', 'error'] as const) {
+      const reason = mapStopReason(assistant({ stopReason, errorMessage: 'private diagnostic' }))
+      expect(JSON.stringify(reason)).not.toContain('private diagnostic')
+    }
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

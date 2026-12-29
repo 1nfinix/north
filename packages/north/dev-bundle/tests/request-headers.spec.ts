@@ -171,3 +171,12 @@ it('accepts a pinned DNS gateway only for its selected model and active identity
     await ctx.fiber.dispose()
   }
 })
+
+it('refuses restricted startup without the gateway guard', () => {
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  try {
+    expect(() => { DevBundle.apply(new Context(), { headers: [], lanOnly: '0' }) }).toThrow('缺少指定')
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

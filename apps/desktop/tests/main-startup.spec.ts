@@ -200,6 +200,7 @@ const harness = await vi.hoisted(async () => {
     getVersion: () => '1.0.0',
     getAppPath: (): string => 'desktop-test-app',
     setAppLogsPath: vi.fn(),
+    setPath: vi.fn(),
     getPath: vi.fn<(name: string) => string>(),
     setAboutPanelOptions: vi.fn<(options: Electron.AboutPanelOptionsOptions) => void>(),
     requestSingleInstanceLock: () => true,
@@ -378,6 +379,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   }) }
 })
 // Simulated platforms must not inherit the host machine's deployment or filesystem layout.
+vi.mock('../src/north-windows.ts', () => ({ applyWindowsNorth: () => undefined }))
 vi.mock('../src/north-machine.ts', () => ({ readNorthMachineFile: () => undefined }))
 
 vi.mock('../src/login-shell-environment.ts', async importOriginal => ({
@@ -508,6 +510,8 @@ beforeEach(() => {
   vi.useFakeTimers()
   harness.reset()
   const userData = mkdtempSync(join(tmpdir(), 'dsh-main-user-data-'))
+  vi.stubEnv('DSH_HOME', userData)
+  vi.stubEnv('NORTH_LAN_ONLY', '0')
   onTestFinished(() => { rmSync(userData, { recursive: true, force: true }) })
   harness.app.getPath.mockImplementation(name => name === 'userData' ? userData : join(userData, `desktop-test-${name}`))
   vi.mocked(writeCrashReport).mockResolvedValue(join(harness.app.getPath('logs'), 'crash-test.log'))

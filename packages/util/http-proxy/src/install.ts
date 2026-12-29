@@ -8,6 +8,7 @@
  */
 
 import type { Dispatcher, Pool } from 'undici'
+import { northDispatcher } from './north-dispatch.ts'
 import {
   isSupportedProxyUrl,
   POLICY_ENV_NAMES,
@@ -356,7 +357,6 @@ export async function createRouteDispatcher(
   options: DispatcherOptions = {},
 ): Promise<Dispatcher> {
   if (env.get('NORTH_WINDOWS_RESTRICTED')?.value === '1') {
-    const { northDispatcher } = await import('./north-dispatch.ts')
     return await northDispatcher(env)
   }
   const { policy } = resolveProxyPolicy(env)

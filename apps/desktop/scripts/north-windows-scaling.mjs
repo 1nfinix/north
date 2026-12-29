@@ -7,8 +7,9 @@
  */
 import { execFile, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { homedir, networkInterfaces } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
@@ -50,13 +51,13 @@ async function application() {
 }
 
 /** Launch at one scale, check fit, and capture the main window and the Skills section. */
-async function qualify(executable, scale, index) {
+async function qualify(executable, scale, index, mode = 'external') {
   const port = 9300 + index
   const child = spawn(executable, [
     `--force-device-scale-factor=${String(scale)}`, `--remote-debugging-port=${String(port)}`,
   ], {
     env: { ...process.env, DSH_HOME: home,
-      NORTH_USER_ID: 'qualification-user', NORTH_MAC_ID: 'qualification-mac', DSH_TELEMETRY_DISABLED: '1' },
+      NORTH_USER_ID: 'qualification-user', NORTH_MAC_ID: '02:00:00:00:00:01', DSH_TELEMETRY_DISABLED: '1' },
     stdio: 'ignore',
   })
   try {
@@ -71,6 +72,7 @@ async function qualify(executable, scale, index) {
       const page = await waitFor('the application page', index === 0 ? 600_000 : 180_000, async () => {
         const welcome = pages().find(candidate => candidate.url().endsWith('/welcome.html'))
         if (welcome !== undefined) {
+          if (mode !== 'external') return null
           const entry = welcome.locator('#api-key')
           if (await entry.isVisible()) await entry.click({ timeout: 5_000 })
           await welcome.locator('#skip-key').click({ timeout: 5_000 })
@@ -89,6 +91,11 @@ async function qualify(executable, scale, index) {
         }
         throw new Error(`${String(error)}; pages: ${JSON.stringify(seen)}`)
       })
+      if (page === null) throw new Error(`${mode}: unexpected account setup`)
+      if (mode !== 'external') {
+        await page.screenshot({ path: join(output, `${mode}-workspace.png`) })
+        return { mode, composerReady: true }
+      }
       await page.bringToFront()
       const notice = page.getByRole('button', { name: /^(?:继续|Continue)$/u })
       if (await notice.isVisible().catch(() => false)) await notice.click()
@@ -128,6 +135,36 @@ async function qualify(executable, scale, index) {
   }
 }
 
+/** Use only a disposable hosted account. No gateway receives a request. */
+async function qualifyRestricted(executable, mode, index) {
+  const address = Object.values(networkInterfaces()).flat().find(item => item?.family === 'IPv4' && !item.internal)
+  if (!address) throw new Error('No runner network interface')
+  const prefix = address.address.split('.')[0] + '.'
+  const fields = [`NORTH_ENVIRONMENT=${mode}`, 'NORTH_LAN_ONLY=1', `NORTH_DIRECT_NETWORK=${prefix}`]
+  if (mode === 'internal') {
+    fields.push('NORTH_PROXY=http://proxy.invalid', 'NORTH_PROXY_NETWORK=' + (prefix === '192.' ? '198.' : '192.'))
+  }
+  const count = mode === 'internal' ? 2 : 3
+  for (let n = 1; n <= count; n++) {
+    const key = 'NORTH_LLM' + (n === 1 ? '' : String(n))
+    const gateway = `https://model-${String(n)}.invalid/v1`
+    fields.push(key + '_BASE_URL=' + gateway, key + '_PINNED_URL=' + gateway, key + '_MODEL=fixture-' + String(n),
+      key + '_DISPLAY_NAME=Fixture ' + String(n), key + '_CONTEXT_WINDOW=65536', key + '_MAX_TOKENS=4096')
+    if (n === count) fields.push(key + '_API_KEY=unused')
+  }
+  const root = join(homedir(), '.north')
+  if (!(await lstat(root)).isDirectory()) throw new Error('Expected a regular North profile')
+  const file = join(root, 'north.env')
+  const fixture = fields.join('\n') + '\n'
+  await writeFile(file, fixture, { flag: 'wx' })
+  try {
+    return await qualify(executable, 1, index, mode)
+  } finally {
+    if (await readFile(file, 'utf8') !== fixture) throw new Error('Deployment changed during qualification')
+    await unlink(file)
+  }
+}
+
 const results = []
 const failures = []
 await execute(installer, ['/S', `/D=${installDirectory}`])
@@ -143,6 +180,16 @@ for (const [index, scale] of SCALES.entries()) {
     if (result.commands.length === 0) failures.push(`${String(scale)}x: no skill commands listed`)
   } catch (error) {
     failures.push(`${String(scale)}x: ${String(error)}`)
+  }
+}
+
+if (process.env.RUNNER_ENVIRONMENT === 'github-hosted' && process.env.GITHUB_ACTIONS === 'true') {
+  for (const [index, mode] of ['internal', 'development'].entries()) {
+    try {
+      results.push(await qualifyRestricted(executable, mode, SCALES.length + index))
+    } catch (error) {
+      failures.push(`${mode}: ${String(error)}`)
+    }
   }
 }
 

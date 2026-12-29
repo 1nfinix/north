@@ -4,6 +4,8 @@
 
 本指南假定你已按照[根 README](../../../README.zh.md#run)启动 Web UI。模型变更会在下一次请求时生效，不需要重启服务器。
 
+Windows 版 North 从 `%USERPROFILE%\.north\north.env` 读取部署设置。内网和开发环境仅使用配置的模型，设置页不能覆盖固定网关。更改部署文件后重启应用。
+
 ## 配置 DeepSeek
 
 打开**设置 → 模型**。DeepSeek API 卡片提供一个 API 密钥字段；输入密钥并保存。

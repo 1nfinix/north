@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, beforeAll, afterAll, describe, expect, it } from 'vitest'
+import os from 'node:os'
+import { afterEach, beforeAll, afterAll, describe, expect, it, vi } from 'vitest'
 import { getGlobalDispatcher } from 'undici'
 import {
   clearedProxyEnv,
@@ -96,6 +97,28 @@ async function withCleanProxyEnv(run: () => Promise<void>): Promise<void> {
 }
 
 describe('installProxyFromEnvironment', () => {
+  it('rechecks private model routes after a network change without changing the shell proxy', async () => {
+    const address = (ip: string) => ({ nic: [{ address: ip, internal: false, family: 'IPv4' as const, netmask: '', cidr: null, mac: '' }] })
+    const interfaces = vi.spyOn(os, 'networkInterfaces').mockReturnValue(address('192.0.2.5'))
+    const endpoint = originUrl + '/chat/completions'
+    const previous = process.env.HTTP_PROXY
+    const { dispose } = await install(env({
+      NORTH_WINDOWS_RESTRICTED: '1', NORTH_ENVIRONMENT: 'internal', NORTH_LLM_BASE_URL: originUrl,
+      NORTH_DIRECT_NETWORK: '192.', NORTH_PROXY_NETWORK: '198.', NORTH_PROXY: proxyUrl, NO_PROXY: '*', HTTP_PROXY: nestedUrl,
+    }))
+    try {
+      await expect((await fetch(endpoint)).text()).resolves.toBe('DIRECT')
+      interfaces.mockReturnValue(address('198.51.100.2'))
+      await expect((await fetch(endpoint)).text()).resolves.toBe('VIA-PROXY')
+      interfaces.mockReturnValue({})
+      await expect(fetch(endpoint)).rejects.toThrow()
+      expect(process.env.HTTP_PROXY).toBe(previous)
+    } finally {
+      interfaces.mockRestore()
+      await dispose()
+    }
+  })
+
   it('routes the built-in global fetch through the proxy', async () => {
     const { dispose } = await install(proxyAll())
     try {

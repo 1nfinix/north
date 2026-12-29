@@ -7,6 +7,8 @@ import { DesktopUpdateSettings, type DesktopUpdateConfigVersion } from './update
 import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+import { mkdirSync } from 'node:fs'
+import { applyWindowsNorth } from './north-windows.ts'
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { adoptMovedAppImage, installLinuxAppImageEntry } from './linux-appimage-entry.ts'
@@ -92,6 +94,21 @@ let shuttingDown = false
  * development restart command. The installer handoff has its own before-quit branch.
  */
 let skipQuitConfirmation = false
+let deploymentFailure: Error | undefined
+let deploymentWarning: string | undefined
+if (process.platform === 'win32') {
+  try {
+    deploymentWarning = applyWindowsNorth()
+    if (!process.env.DSH_HOME) throw new Error('North 数据目录不可用。')
+    const data = join(process.env.DSH_HOME, 'desktop')
+    mkdirSync(data, { recursive: true })
+    app.setPath('userData', data)
+    app.setPath('sessionData', data)
+  } catch (error) {
+    deploymentFailure = error instanceof Error && error.name === 'NorthEnvironmentError' ? error : new Error('North 无法初始化用户配置目录。')
+  }
+}
+const restricted = process.platform === 'win32' && process.env.NORTH_LAN_ONLY === '1'
 let windowsLanguage: string | undefined = readDesktopLocaleCache(app.getPath('userData'))
 /**
  * Whether the backend has reached ready: false until the first ready, back to
@@ -190,7 +207,8 @@ function persistCrashReport(error: unknown, source: CrashReportSource): Promise<
 }
 
 function reportFatal(error: unknown, source: CrashReportSource): void {
-  console.error(error)
+  if (restricted) console.error('North desktop failure', source)
+  else console.error(error)
   if (shuttingDown) {
     // No dialog during shutdown, but the report still records what failed on the way out.
     void persistCrashReport(error, source)
@@ -321,7 +339,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     },
   })
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (['http:', 'https:'].includes(new URL(url).protocol)) void shell.openExternal(url)
+    if (!restricted && ['http:', 'https:'].includes(new URL(url).protocol)) void shell.openExternal(url)
     return { action: 'deny' }
   })
   if (process.platform === 'darwin' || process.platform === 'win32' || primary) {
@@ -405,14 +423,26 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     if (destination.protocol !== `${SCHEME}:`
       && !(destination.protocol === 'http:' && destination.origin === current.origin)) {
       event.preventDefault()
-      if (['http:', 'https:'].includes(destination.protocol)) void shell.openExternal(url)
+      if (!restricted && ['http:', 'https:'].includes(destination.protocol)) void shell.openExternal(url)
     }
   })
   return window
 }
 
 async function main(): Promise<void> {
-  applyNorthEnvironment()
+  if (deploymentFailure) throw deploymentFailure
+  if (process.platform !== 'win32') applyNorthEnvironment()
+  if (deploymentWarning) await dialog.showMessageBox({ type: 'warning', message: deploymentWarning })
+  if (restricted) {
+    await session.defaultSession.setProxy({ mode: 'direct' })
+    const allowed = new Set((process.env.NORTH_WEB_ALLOWED_ORIGINS ?? '').split(',').filter(item => item.trim()).map(item => new URL(item).origin))
+    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (details, callback) => {
+      const url = new URL(details.url)
+      if (url.protocol === 'ws:') url.protocol = 'http:'
+      if (url.protocol === 'wss:') url.protocol = 'https:'
+      callback({ cancel: !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && !allowed.has(url.origin) })
+    })
+  }
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   void pruneCrashReports(app.getPath('logs'))
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
@@ -615,7 +645,7 @@ async function main(): Promise<void> {
           const attempt = state.attempt
           if (attempt?.phase === 'waiting-browser' && attempt.authorizeUrl !== undefined && openedAttempt !== attempt.id) {
             openedAttempt = attempt.id
-            void shell.openExternal(platformLoginUrl(attempt.authorizeUrl)).catch(() => undefined)
+            if (!restricted) void shell.openExternal(platformLoginUrl(attempt.authorizeUrl)).catch(() => undefined)
           }
           if ((attempt?.phase === 'failed' || attempt?.phase === 'expired') && returnedAttempt !== attempt.id) {
             returnedAttempt = attempt.id
@@ -624,7 +654,7 @@ async function main(): Promise<void> {
           if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
           if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
             void readWelcomeState().then(async (value) => {
-              if (needsWelcome(value) && !quitting) {
+              if (!restricted && needsWelcome(value) && !quitting) {
                 if (enteredWorkspace) {
                   enteredWorkspace = false
                   refreshApplicationMenu()
@@ -640,7 +670,7 @@ async function main(): Promise<void> {
           // The stream reconnects; a transport failure does not change account state.
         }, () => {
           void readWelcomeState().then(async (value) => {
-            if (!needsWelcome(value) || quitting) return
+            if (restricted || !needsWelcome(value) || quitting) return
             pendingWelcomeNotice = 'session-expired'
             if (enteredWorkspace) {
               enteredWorkspace = false
@@ -837,7 +867,8 @@ async function main(): Promise<void> {
     () => ({ configVersion, unlocked: channelState?.unlocked ?? false, bundledDshVersion: readBundledDshVersion() }),
   )
 
-  if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
+  if (restricted) updates.suspendConfiguration('当前环境已关闭在线更新。')
+  else if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
   const publishChannel = (state: DesktopChannelState): DesktopChannelState => {
     channelState = state
     for (const window of BrowserWindow.getAllWindows()) {
@@ -987,6 +1018,7 @@ async function main(): Promise<void> {
   })
   let channelRequests = 0
   const changeChannel = async (channel: unknown, unlock: boolean): Promise<DesktopChannelChangeResult> => {
+    if (restricted) throw new Error('当前环境已关闭在线更新。')
     if (!isDesktopUpdateChannel(channel)) throw new Error('desktop update: unsupported channel')
     if (channelState === undefined) throw new Error('desktop update: settings are not initialized')
     if (channel === 'nightly' && !channelState.unlocked && !unlock) {
@@ -1099,7 +1131,7 @@ async function main(): Promise<void> {
                 }
                 configVersion = loaded.configVersion
                 channelState = { ...channelState, unlocked: loaded.unlocked }
-                await updates.switchChannel(loaded.channel, async () => {})
+                if (!restricted) await updates.switchChannel(loaded.channel, async () => {})
                 publishChannel({
                   channel: updates.selectedChannel,
                   unlocked: loaded.unlocked,
@@ -1126,6 +1158,7 @@ async function main(): Promise<void> {
   let policyAuthenticationQueued = false
   /** Present check results only while their captured channel revision remains current. */
   const openUpdatePrompt = (manual = false): Promise<void> => {
+    if (restricted) return Promise.resolve()
     if (channelState?.error !== undefined) {
       return showConfigurationError()
     }
@@ -1265,6 +1298,7 @@ async function main(): Promise<void> {
   }
 
   const automaticCheck = (): void => {
+    if (restricted) return
     if (!quitting) void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
     if (!quitting) void updateSchedule.check().catch((error: unknown) => { console.error(error) })
   }
@@ -1677,7 +1711,7 @@ async function main(): Promise<void> {
     writeDesktopLocaleCache(app.getPath('userData'), locale.id)
     windowsLanguage = locale.id
     refreshApplicationMenu()
-    if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
+    if (!restricted && !enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
       // A later login must retain its own activation policy instead of replaying startup focus.
       raiseAfterUpdate = false
       await showWelcome()
@@ -1787,7 +1821,7 @@ async function main(): Promise<void> {
   const policyInput: unknown = app.isPackaged
     ? ('dshMandatoryUpdatePolicy' in manifest ? manifest.dshMandatoryUpdatePolicy : undefined)
     : developmentPolicy === undefined ? undefined : JSON.parse(developmentPolicy) as unknown
-  const policyConfig = resolveDesktopPolicyConfig(policyInput, !app.isPackaged)
+  const policyConfig = restricted ? undefined : resolveDesktopPolicyConfig(policyInput, !app.isPackaged)
   if (policyConfig !== undefined) {
     if (policyConfig.authentication === 'feishu-test') {
       policyAuth = new DesktopPolicyTestAuth(policyConfig.origin, policyConfig.allowedAuthOrigins, locale,
@@ -1857,8 +1891,8 @@ const ownsDesktopInstance = claimDesktopSingleInstance(app, (data) => {
 
 if (ownsDesktopInstance) void app.whenReady().then(main).catch(async (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)
-  console.error(error)
-  const diagnosticFile = process.env.DSH_DESKTOP_DIAGNOSTIC_FILE
+  if (!restricted) console.error(error)
+  const diagnosticFile = restricted ? undefined : process.env.DSH_DESKTOP_DIAGNOSTIC_FILE
   if (diagnosticFile !== undefined) {
     await writeFile(diagnosticFile, `${error instanceof Error ? error.stack ?? message : message}\n`).catch(() => undefined)
   }

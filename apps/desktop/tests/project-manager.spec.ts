@@ -58,7 +58,7 @@ describe('desktop external plugin profile', () => {
 
     const expected = [
       '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host',
-      '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle',
+      '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle', '@deepseek-ai/dsh-experimental-plugin-market-bundle',
     ]
     expect((JSON.parse(readFileSync(path, 'utf8')) as typeof manifest).dsh.profile.bundles).toEqual(expected)
     expect(readFileSync(path, 'utf8')).toBe(`${JSON.stringify({ ...manifest, dsh: { profile: { bundles: expected } } }, undefined, 2)}\n`)
@@ -94,7 +94,7 @@ describe('desktop external plugin profile', () => {
 
     expect((JSON.parse(readFileSync(path, 'utf8')) as typeof manifest).dsh.profile.bundles).toEqual([
       'plugin-before', '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host',
-      '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle', 'plugin-after',
+      '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle', '@deepseek-ai/dsh-experimental-plugin-market-bundle', 'plugin-after',
     ])
   })
 
@@ -110,7 +110,7 @@ describe('desktop external plugin profile', () => {
 
     expect((JSON.parse(readFileSync(path, 'utf8')) as typeof manifest).dsh.profile.bundles).toEqual([
       'plugin', '@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host',
-      '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle',
+      '@deepseek-ai/dsh-north-bundle', '@deepseek-ai/dsh-north-dev-bundle', '@deepseek-ai/dsh-experimental-plugin-market-bundle',
     ])
   })
 

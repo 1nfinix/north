@@ -213,16 +213,16 @@ export function mapStopReason(message: AssistantMessage, contextWindow?: number,
     }
     case 'aborted': return {
       kind: 'aborted',
-      failure: { message: message.errorMessage ?? 'pi-ai stream aborted', code: 'ABORTED' satisfies BuiltinLlmFailureCode },
+      failure: { message: process.env.NORTH_WINDOWS_RESTRICTED === '1' ? '模型请求已取消。' : message.errorMessage ?? 'pi-ai stream aborted', code: 'ABORTED' satisfies BuiltinLlmFailureCode },
     }
     case 'error': {
       const text = message.errorMessage ?? 'pi-ai stream error'
       return {
         kind: 'error',
         failure: {
-          message: text,
+          message: process.env.NORTH_WINDOWS_RESTRICTED === '1' ? '模型调用失败，请检查网络、代理和模型配置。' : text,
           code: classifyPiAiError(text, failedResponse(text, response)?.status, message.rawStopReason),
-          ...responseFacts(text, response),
+          ...process.env.NORTH_WINDOWS_RESTRICTED === '1' ? {} : responseFacts(text, response),
         },
       }
     }

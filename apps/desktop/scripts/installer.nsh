@@ -30,6 +30,21 @@ ManifestDPIAware true
   !endif
 !macroend
 
+!macro northProvision Mode
+  ${If} ${FileExists} "$EXEDIR\north.env"
+    Push $1
+    ClearErrors
+    ExecWait '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\north-provision.ps1" -Source "$EXEDIR\north.env" ${Mode}' $1
+    ${If} ${Errors}
+    ${OrIf} $1 != 0
+      MessageBox MB_OK|MB_ICONSTOP "North: check north.env and run setup again." /SD IDOK
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    Pop $1
+  ${EndIf}
+!macroend
+
 !macro customInit
   ; The former application ID also belongs to DeepSeek Harness. Never uninstall by GUID alone.
   !define /ifndef NORTH_LEGACY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\7808434f-469e-5eba-848e-edf64d3b94ce"
@@ -71,6 +86,8 @@ ManifestDPIAware true
   ${EndIf}
   Call InstallerResolveTheme
   InitPluginsDir
+  File "/oname=$PLUGINSDIR\north-provision.ps1" "${INSTALLER_SOURCE_DIR}\..\scripts\north-provision.ps1"
+  !insertmacro northProvision "-CheckOnly"
   File "/oname=$PLUGINSDIR\brand.bmp" "${INSTALLER_BUILD_DIR}\brand.bmp"
   File "/oname=$PLUGINSDIR\brand-2x.bmp" "${INSTALLER_BUILD_DIR}\brand-2x.bmp"
   File "/oname=$PLUGINSDIR\brand-dark.bmp" "${INSTALLER_BUILD_DIR}\brand-dark.bmp"
@@ -263,6 +280,7 @@ ManifestDPIAware true
   ${EndIf}
   !insertmacro InstallerPublishStage 4
   !insertmacro dshFinishDirectories
+  !insertmacro northProvision ""
   ${If} $RestartStatusJob != ""
   ${AndIf} $RestartStatusJob != 0
     System::Call 'kernel32::CloseHandle(p $RestartStatusJob)'

@@ -324,6 +324,16 @@ export async function installProxyFromEnvironment(
   report: (message: string) => void,
   options: DispatcherOptions = {},
 ): Promise<() => Promise<void>> {
+  if (env.get('NORTH_WINDOWS_RESTRICTED')?.value === '1') {
+    const { getGlobalDispatcher, setGlobalDispatcher } = await import('undici')
+    const previous = getGlobalDispatcher()
+    const dispatcher = await createRouteDispatcher(env, options)
+    setGlobalDispatcher(dispatcher)
+    return async () => {
+      setGlobalDispatcher(previous)
+      await dispatcher.close()
+    }
+  }
   const { policy, diagnostics } = resolveProxyPolicy(env)
   for (const diagnostic of diagnostics) report(diagnostic.message)
   return await installGlobalProxy(policy, options)
@@ -345,6 +355,10 @@ export async function createRouteDispatcher(
   env: EnvLookup,
   options: DispatcherOptions = {},
 ): Promise<Dispatcher> {
+  if (env.get('NORTH_WINDOWS_RESTRICTED')?.value === '1') {
+    const { northDispatcher } = await import('./north-dispatch.ts')
+    return await northDispatcher(env)
+  }
   const { policy } = resolveProxyPolicy(env)
   const dispatcher = policy.source === 'none'
     ? await (async () => {

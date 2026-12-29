@@ -151,3 +151,21 @@ it('configures all isolated preset compaction backends for four LAN routes', () 
     vi.unstubAllEnvs()
   }
 })
+
+it.each([['internal', '2'], ['development', '3']])('uses the assigned default in %s', (mode, slot) => {
+  vi.stubEnv('NORTH_ENVIRONMENT', mode)
+  vi.stubEnv('NORTH_LAN_ONLY', '1')
+  vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+  for (const suffix of ['', '2', '3']) {
+    vi.stubEnv(`NORTH_LLM${suffix}_BASE_URL`, 'https://fixture.invalid/v1')
+    vi.stubEnv(`NORTH_LLM${suffix}_MODEL`, 'model' + suffix)
+  }
+  const selected = rows.get('agent-default-model')?.config as { provider: unknown; model: unknown }
+  expect([evaluate(selected.provider), evaluate(selected.model)]).toEqual(['north-lan-' + slot, 'model' + slot])
+  expect(evaluate(rows.get('llm-deepseek')?.disabled)).toBe(true)
+  if (mode === 'development') {
+    vi.stubEnv('NORTH_IDENTITY_DISABLED', '1')
+    const config = rows.get('llm-pi-ai')?.config as { providers: unknown }
+    expect(Object.keys(evaluate(config.providers) as object)).toEqual(['north-lan-3'])
+  }
+})

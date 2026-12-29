@@ -161,7 +161,11 @@ export function apply(ctx: Context, config: Config): void {
     ? { baseURL: config.searchBaseURL.get(), ref: config.searchApiKeyEnv.get(), billing: config.searchBilling.get() }
     : { baseURL: config.fetchBaseURL.get(), ref: config.fetchApiKeyEnv.get(), billing: config.fetchBilling.get() }
   const target = (capability: Capability, llmProvider: string | undefined) =>
-    resolveTarget(ctx, capability, own(capability), llmProvider)
+    resolveTarget(ctx, capability, process.env.NORTH_WINDOWS_RESTRICTED === '1' ? {
+      baseURL: process.env['NORTH_WEB_' + capability.toUpperCase() + '_BASE_URL'],
+      ref: 'NORTH_WEB_' + capability.toUpperCase() + '_API_KEY',
+      billing: 'api-key',
+    } : own(capability), llmProvider)
   const current = (capability: Capability) =>
     target(capability, ctx.get('agents')?.currentInitiator()?.session.requestContext()?.provider)
   const ready = (capability: Capability) => (llmProvider: string | undefined): Promise<boolean> =>
@@ -209,6 +213,9 @@ function resolveTarget(
   const { subject, prefix, path } = CAPABILITY[capability]
   const guidance = (custom: boolean): DeepSeekWebGuidance =>
     ({ subject, plugin: name, custom, baseURLField: `${prefix}BaseURL`, apiKeyEnvField: `${prefix}ApiKeyEnv` })
+  if (process.env.NORTH_WINDOWS_RESTRICTED === '1' && !own.baseURL) {
+    return { guidance: guidance(true), auth: { sources: [], missingCredentialMessage: '请配置 NORTH_WEB_' + capability.toUpperCase() + '_BASE_URL。' } }
+  }
   const ownBaseURL = nonEmpty(own.baseURL), ownRef = nonEmpty(own.ref)
   if (ownBaseURL !== undefined || ownRef !== undefined) {
     const reference = ownRef === undefined ? DEEPSEEK_API_KEY : credentialRef(ownRef)

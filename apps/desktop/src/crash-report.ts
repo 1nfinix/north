@@ -115,6 +115,9 @@ export function renderCrashReport(input: CrashReportInput): string {
     `locale: ${input.app.locale}`,
     `shell pid: ${String(process.pid)}`,
   ]
+  if (process.env.NORTH_WINDOWS_RESTRICTED === '1') {
+    return [...header, '', 'North: private deployment. Error details and console output omitted.', ''].join('\n')
+  }
   const consoleSection = input.rendererConsole.length === 0
     ? '(no error-level renderer console output was captured)'
     : input.rendererConsole.join('\n')

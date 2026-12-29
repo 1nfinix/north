@@ -161,6 +161,11 @@ export class DesktopBrowserGuests {
   }
 
   private isApplicationHost(url: URL): boolean {
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1') {
+      const origins = (process.env.NORTH_WEB_ALLOWED_ORIGINS ?? '').split(',').map(site => URL.parse(site.trim())?.origin)
+      const origin = url.origin.replace(/^ws(s?):/u, 'http$1:')
+      if (!origins.includes(origin)) return true
+    }
     const value = this.hostUrl()
     if (value === undefined) return false
     const host = new URL(value)

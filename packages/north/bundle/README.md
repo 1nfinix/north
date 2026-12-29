@@ -42,7 +42,7 @@ The `north-lan` provider exists only when `NORTH_LLM_BASE_URL` is set; `north-la
 
 A user who saves the provider on the Models page writes literal values into their profile patch, which overrides this layer from then on.
 
-North Desktop also reads `NORTH_PROXY` and `NORTH_PROXY_NETWORK` from those files. When no proxy variable is already set and a local IPv4 address starts with `NORTH_PROXY_NETWORK`, it sets `HTTP_PROXY` and `HTTPS_PROXY` to `NORTH_PROXY`, so every model and web request from that machine goes through the proxy; other machines connect directly.
+Private Windows deployments select a direct or proxied model connection through the account’s `north.env`. See [North deployment settings](../../../NORTH.md).
 
 ### Preinstalled sidebar
 
@@ -52,7 +52,7 @@ The layer mounts the third-party [`dsh-better-sidebar`](https://github.com/omdsh
 
 ### Intranet and internet
 
-North works on networks with or without internet access. The `llm-deepseek` row adds the official DeepSeek models (V4.1 Flash and V4 Pro) beside configured LAN gateways. Its key `DEEPSEEK_API_KEY` resolves through the credentials service: a key saved on the Models page, then the launching environment (Desktop reads the login shell's variables on macOS, and the user and packaged `north.env` files fill unset ones), then `.env` files; without a key the picker lists no DeepSeek model. The endpoint is pinned to `https://api.deepseek.com/anthropic`, because the adapter speaks the Messages protocol and an OpenAI-style `DEEPSEEK_BASE_URL` would otherwise become its request root. New Sessions default to DeepSeek on macOS or when the launching environment carries `DEEPSEEK_API_KEY` (model `NORTH_DEEPSEEK_MODEL`, default `deepseek-v4-pro`); otherwise they select the configured `north-lan-2`, then `north-lan`, then DeepSeek. A model saved in Settings wins over this default.
+The Windows desktop application selects providers by environment. Private deployments accept only the configured models.
 
 Web tools search through the DeepSeek Search API (`deepseek-search-api`, one request per search) and fetch public pages through the local HTTP provider; without internet access every `web_search` and `web_fetch` call returns an unavailable error. DeepSeek account sign-in, the model-turn search `web-search-deepseek`, and the optional fields DeepSeek requests may carry (the Session-log upload and the plugin inventory) stay disabled, so DeepSeek receives only the model and search requests themselves.
 

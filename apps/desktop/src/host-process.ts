@@ -272,7 +272,8 @@ export class DesktopHostProcess {
     })
     this.child = child
     child.stderr?.setEncoding('utf8')
-    child.stderr?.on('data', (chunk: string) => { this.stderr = (this.stderr + chunk).slice(-MAX_HOST_DIAGNOSTIC_CHARS) })
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1') child.stderr?.resume()
+    else child.stderr?.on('data', (chunk: string) => { this.stderr = (this.stderr + chunk).slice(-MAX_HOST_DIAGNOSTIC_CHARS) })
     child.stdout?.pipe(process.stdout)
     const receivers = channels.map(channel => channel.attach(child, {
       fail: (error) => { this.fail(error) },
@@ -319,7 +320,9 @@ export class DesktopHostProcess {
         if (this.stopping) this.shutdownCompleted = true
         else this.fail(new Error('dsh desktop host acknowledged an unrequested shutdown'))
       }
-      else if (message.type === 'fatal') this.fail(new DesktopHostFatalError(message.message, message.diagnostic))
+      else if (message.type === 'fatal') this.fail(new DesktopHostFatalError(
+        process.env.NORTH_WINDOWS_RESTRICTED === '1' ? 'North 服务启动失败，请检查部署配置。' : message.message,
+        process.env.NORTH_WINDOWS_RESTRICTED === '1' ? undefined : message.diagnostic))
       else {
         const request = this.controlRequests.get(message.requestId)
         if (message.error === undefined) request?.resolve(message)

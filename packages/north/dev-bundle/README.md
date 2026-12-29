@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-North applies this development capability layer after its office bundle. It enables the terminal, plugin settings, programming preset, optional full-access permission, model request headers, and development skills. New sessions default to the office preset; every user can choose the programming preset.
+North adds the terminal, plugin settings, programming preset, model request headers and development skills.
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ North resolves existing parent directories before allocating scratch and rejects
 
 The Desktop profile lists this bundle after the North bundle. It can register four LAN model routes: `north-lan`, `north-lan-2`, `north-lan-3`, and `north-lan-4`. Each appears only when its corresponding `NORTH_LLM{,2,3,4}_BASE_URL` is set. The fourth route reads `NORTH_LLM4_` variables and defaults its model id and display name to `north-default-4` and `内网模型 4`. NORTH_LLM_HEADERS, NORTH_LLM2_HEADERS, NORTH_LLM3_HEADERS, and NORTH_LLM4_HEADERS are JSON objects with string values. The Desktop environment loader replaces NORTH_ placeholders before Cordis evaluates the patch. Missing placeholders or invalid JSON stop startup. When a header variable is absent, its provider receives an empty headers object.
 
-External and development deployments allow only the official provider. Internal deployments require `NORTH_LAN_ONLY=1` and default to the first configured LAN route in numeric order. Configure at least one gateway. Use HTTP or HTTPS with IP literals and no credentials, query or fragment. By default only private and loopback addresses qualify. For managed networks using other IP ranges, set the corresponding `NORTH_LLM{,2,3,4}_PINNED_URL` to the complete approved base URL for each configured slot. Any pin requires LAN-only mode and exact pairing across all slots. Pins constrain the initial destination and cannot establish network isolation. Invalid settings prevent plugin loading. This mode checks providers and initial request URLs, including saved selections. Browsers, search, proxies, redirects and other tools require separate network controls. The initial sandbox is workspace-write with ask approval.
+North for Windows uses the official provider externally. Internal deployments configure two pinned routes and default to the second. Development deployments configure three and default to the third. Missing identity disables the first two development routes. Each request must match the selected model and gateway.
 
 Every shipped agent preset gives its isolated compaction backend an exact policy for each LAN route. Policies for unregistered routes do not match any model and have no effect. Each policy reads the route's `NORTH_LLM*_MODEL` and `NORTH_LLM*_MAX_TOKENS`, using the same model id and output-limit defaults as the provider. This keeps the compaction headroom within a small model's context when its configured output limit fits; a larger configured limit still requires a sufficiently large context window.
 

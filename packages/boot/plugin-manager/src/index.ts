@@ -660,6 +660,11 @@ export class PluginManager extends TypertRemoteService {
    */
   @Remote
   async registries(): Promise<PluginRegistries> {
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1') {
+      const registry = process.env.NORTH_PLUGIN_REGISTRY_URL
+      if (!registry) throw new PluginManagerError('请配置 NORTH_PLUGIN_REGISTRY_URL。', 'PLUGIN_MANAGER_UNAVAILABLE')
+      return { registry, resolved: registry, fallbackRegistries: [] }
+    }
     return {
       ...this.configuredRegistries, fallbackRegistries: [...this.configuredRegistries.fallbackRegistries],
       resolved: await readProfileRegistry(this.profile.dir, {
@@ -689,8 +694,9 @@ export class PluginManager extends TypertRemoteService {
     const known = new Set([
       ...bundleSelection(manifest), ...Object.keys(manifest.dependencies ?? {}), ...Object.keys(installation.dependencies ?? {}),
     ])
-    const plan = registryPlan(options?.registry, await this.registries())
+    const plan = registryPlan(process.env.NORTH_WINDOWS_RESTRICTED === '1' ? undefined : options?.registry, await this.registries())
     const registry = plan[0] as Registry
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1' && parsed.kind !== 'registry') return refused('invalid-spec', '请使用配置的插件镜像。')
     switch (parsed.kind) {
       case 'git': return { status: 'accepted', kind: 'git', bundle: null, registry, host: parsed.host }
       case 'tarball':
@@ -739,7 +745,7 @@ export class PluginManager extends TypertRemoteService {
     const target = updateRefusal(this.listing(new Set([name])).find(bundle => bundle.name === name), name)
     if (typeof target === 'string') return { status: 'refused', problem: 'not-updatable', reason: target, attempts: [] }
     if (target.kind === 'git') return { status: 'refused', problem: 'not-updatable', reason: `${name} is installed from Git, which lists no versions`, attempts: [] }
-    const plan = registryPlan(this.registryFor(name, options?.registry), await this.registries())
+    const plan = registryPlan(process.env.NORTH_WINDOWS_RESTRICTED === '1' ? undefined : this.registryFor(name, options?.registry), await this.registries())
     const listing = await this.askRegistries(name, VERSION_LIST_FIELDS, plan, target.parsed, signal)
     if (listing.status === 'refused') return listing
     let newer
@@ -810,6 +816,7 @@ export class PluginManager extends TypertRemoteService {
     if (semver.valid(version) === null || !semver.gt(version, from)) {
       return refusedBefore({ code: 'invalid-spec', diagnostic: `${version} is not a version newer than the installed ${from}` })
     }
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1' && target.kind === 'git') return refusedBefore({ code: 'invalid-spec', diagnostic: '请使用配置的插件镜像。' })
     const planned = target.kind === 'git'
       ? this.planGitUpdate(name, target.origin, options)
       : await this.checkRegistryUpdate(name, version, options)
@@ -933,7 +940,7 @@ export class PluginManager extends TypertRemoteService {
   ): Promise<UpdatePlan | ManagementError> {
     const spec = `${name}@${version}`
     if (options?.spec !== undefined) return { code: 'invalid-spec', diagnostic: `${name} is installed from a registry and updates only to ${spec}` }
-    const plan = registryPlan(this.registryFor(name, options?.registry), await this.registries())
+    const plan = registryPlan(process.env.NORTH_WINDOWS_RESTRICTED === '1' ? undefined : this.registryFor(name, options?.registry), await this.registries())
     const checked = await this.askRegistries(spec, VERSION_FIELDS, plan, { kind: 'registry', spec, name })
     if (checked.status === 'refused') return { code: 'operation-error', diagnostic: checked.reason }
     const facts = versionFacts(checked.answer, name, version)
@@ -1054,6 +1061,7 @@ export class PluginManager extends TypertRemoteService {
       if (requestId !== undefined) this.ownerContext.emit('plugin-manager/install-state', { requestId, phase, ...attempt === undefined ? {} : { attempt } })
     }
     const result = this.change(async (result) => {
+      if (process.env.NORTH_WINDOWS_RESTRICTED === '1' && parseInstallSpec(spec).kind !== 'registry') throw new ManagementFailure('invalid-spec')
       if (spec.trim() === '' || spec.startsWith('-')) throw new ManagementFailure('invalid-spec')
       if (stopped()) throw new InstallCancelledError()
       const before = readProfileManifest('dsh', this.profile.dir).dependencies ?? {}
@@ -1104,7 +1112,7 @@ export class PluginManager extends TypertRemoteService {
         finally { this.packageOperations.delete(transport) }
         if (stopped()) throw new InstallCancelledError()
         // The last run is the result's; the registries asked stay listed whatever the outcome.
-        const plan = registryPlan(options?.registry, await this.registries())
+        const plan = registryPlan(process.env.NORTH_WINDOWS_RESTRICTED === '1' ? undefined : options?.registry, await this.registries())
         let run: PackageResult | undefined
         let used: Registry = null
         for (const [index, registry] of plan.entries()) {

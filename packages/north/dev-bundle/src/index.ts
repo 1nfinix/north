@@ -53,12 +53,13 @@ function allowedGateways(flag: string | undefined): Map<string, string> | undefi
     const url = URL.parse(raw)
     const host = url?.hostname.replace(/^\[|\]$/gu, '') ?? ''
     if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
-      || !isIP(host)) {
-      throw new HarnessError(`${key} requires an HTTP(S) IP address without credentials, query or fragment`, 'NORTH_MODEL_CONFIG')
+      || (!pinned && !isIP(host))) {
+      throw new HarnessError(`${key} requires an approved HTTP(S) endpoint without credentials, query or fragment`, 'NORTH_MODEL_CONFIG')
     }
     if (!pinned && !networks.check(host, isIP(host) === 6 ? 'ipv6' : 'ipv4')) {
       throw new HarnessError(`${key} must use a private or loopback IP address in LAN-only mode`, 'NORTH_MODEL_CONFIG')
     }
+    if (process.env.NORTH_ENVIRONMENT === 'development' && process.env.NORTH_IDENTITY_DISABLED === '1' && (suffix === '' || suffix === '2')) continue
     gateways.set(suffix ? 'north-lan-' + suffix : 'north-lan', url.href)
   }
   if (!gateways.size) throw new HarnessError('NORTH_LAN_ONLY requires a configured LAN gateway', 'NORTH_MODEL_CONFIG')
@@ -73,7 +74,16 @@ function allowedGateways(flag: string | undefined): Map<string, string> | undefi
  */
 export function apply(ctx: Context, config: Config): void {
   const gateways = allowedGateways(config.lanOnly)
-  const external = process.env.NORTH_ENVIRONMENT === 'external' || process.env.NORTH_ENVIRONMENT === 'development'
+  const development = process.env.NORTH_ENVIRONMENT === 'development'
+  const restricted = process.env.NORTH_WINDOWS_RESTRICTED === '1'
+  if ((restricted || process.env.NORTH_ENVIRONMENT === 'internal') && !gateways) {
+    throw new HarnessError('缺少指定的模型线路，请检查部署配置。', 'NORTH_MODEL_CONFIG')
+  }
+  const external = process.env.NORTH_ENVIRONMENT === 'external' || (development && !process.env.NORTH_LLM3_BASE_URL)
+  const models = new Map(['', '2', '3', '4'].map(suffix =>
+    [suffix ? 'north-lan-' + suffix : 'north-lan', process.env[`NORTH_LLM${suffix}_MODEL`]] as const))
+  const accepts = (provider: string, model: string) => gateways?.has(provider)
+    && (models.get(provider) === model || (!restricted && !models.get(provider)))
   if (external && gateways) throw new HarnessError('North 外网或开发环境不能使用内网模型。', 'NORTH_MODEL_ROUTE')
   if (external) {
     ctx.on('llm/stream', (request, next) => {
@@ -83,14 +93,14 @@ export function apply(ctx: Context, config: Config): void {
   }
   if (gateways) {
     ctx.on('llm/stream', (request, next) => {
-      if (!gateways.has(request.provider)) throw new HarnessError('North 仅允许内网模型，请切换到已配置的内网线路。', 'NORTH_MODEL_ROUTE')
+      if (!accepts(request.provider, request.model)) throw new HarnessError('North 仅允许内网模型，请切换到已配置的内网线路。', 'NORTH_MODEL_ROUTE')
       return next()
     })
   }
   const root = config.scratchRoot
   if (root) ctx.inject(['sandbox', 'sandboxPolicy', 'shellEnv'], (scope) => { registerWorkspaceHygiene(scope, root, !!gateways) })
   ctx.on('llm-pi-ai/request-headers', (request, headers, next) => {
-    if (gateways && (!gateways.has(request.provider) || URL.parse(request.baseURL)?.href !== gateways.get(request.provider))) {
+    if (gateways && (!accepts(request.provider, request.model) || URL.parse(request.baseURL)?.href !== gateways.get(request.provider))) {
       throw new HarnessError('North 内网模型地址与启动配置不一致。', 'NORTH_MODEL_ROUTE')
     }
     const id = request.sessionId ?? randomUUID()

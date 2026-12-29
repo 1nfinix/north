@@ -26,6 +26,9 @@ export const Config: typeof BrowserMcpConfig = BrowserMcpConfig
  */
 export function apply(ctx: Context, config: Config): void {
   validateBrowserMcpConfig(config)
+  const restricted = process.env.NORTH_WINDOWS_RESTRICTED === '1'
+  const sites = (process.env.NORTH_WEB_ALLOWED_ORIGINS ?? '').split(',').filter(site => site.trim()).map(site => new URL(site).origin)
+  if (restricted && (config.mode === 'attach' || !sites.length)) return
   const cli = join(dirname(fileURLToPath(import.meta.resolve('@playwright/mcp/package.json'))), 'cli.js')
   // Upstream environment options can otherwise replace the configured browser
   // mode or import an unrelated profile. Empty values mean absent to its parser.
@@ -33,6 +36,7 @@ export function apply(ctx: Context, config: Config): void {
     .filter(key => key.toUpperCase().startsWith('PLAYWRIGHT_MCP_'))
     .map(key => [key, '']))
   const args = [cli, '--browser', 'chromium']
+  if (restricted) args.push('--allowed-origins', sites.join(';'))
   if (config.mode === 'attach') {
     args.push('--cdp-endpoint', config.endpoint)
   } else {

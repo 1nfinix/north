@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.3/north-windows/guide.md
+/:
+  en: 50f1671b1142ac2a
+  zh: 2fdf6efd5ef6a4b5
+/north-for-windows-deployment:
+  en: 52119ac076344d82
+  zh: 8aff26167ac9d89e
+/north-for-windows-deployment/change:
+  en: dc36baa27b1b3b17
+  zh: be39de0774f0882e
+/north-for-windows-deployment/migration:
+  en: 43c01e679b130aec
+  zh: c3192b9b91549a3e

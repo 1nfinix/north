@@ -5,11 +5,11 @@ North 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harne
 - 稳定分支为 `main`。本版本开发基线为上游 dsh v0.3.0-rc.3，上游远程名为 `upstream`。
 - North 技能与品牌代码位于 `packages/north/`；对上游文件的改动见下方清单，合并上游时逐项检查。
 - 保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；关于页写明「基于 DeepSeek Harness (MIT)」。
-- North 与原 North Dev 共用一个桌面应用和安装包。旧 `~/.north-dev/` 数据保留，统一版默认使用 `~/.north/`。
+- North 与原 North Dev 共用一个桌面应用和安装包。旧 `~/.north-dev/` 数据保留，Windows 版将每个环境的数据放在 `~/.north/environments/<环境标识>/`。
 
 ## 维护规则
 
-- **不含单位信息**：项目计划开源，定位为通用的 AI 办公工具。仓库内的代码、技能、文档、测试、快照和提交信息都不得出现任何单位名称、地区与机构层级、内网地址与网段、内部系统名称或人员信息；需要举例时用「××」或通用说法。部署时真实配置放在每台机器的系统配置目录，不进入公开构建产物。本机敏感词钩子（`.git/info/north-sensitive-patterns`）和 `verify-north-addresses` 门禁负责拦截。
+- **不含单位信息**：项目计划开源，定位为通用的 AI 办公工具。仓库内的代码、技能、文档、测试、快照和提交信息都不得出现任何单位名称、地区与机构层级、内网地址与网段、内部系统名称或人员信息；需要举例时用「××」或通用说法。部署文件保留在目标账户或受保护的系统目录，不进入公开构建产物。本机敏感词钩子（`.git/info/north-sensitive-patterns`）和 `verify-north-addresses` 门禁负责拦截。
 - **记录每次迭代**：每次迭代合并进 `main` 时，在 [NORTH-CHANGELOG.md](NORTH-CHANGELOG.md) 顶部追加一节，写明日期和新增、变更、修复、安全四类内容。
 
 ## 新增包
@@ -251,26 +251,21 @@ git merge upstream/master
 | --- | --- | --- | --- |
 | `apps/desktop/resources/north.env.external` | `external` | 仅官方外网 | 办公助手 |
 | `~/.config/north-private/internal/north.env` | `internal` | 仅配置的内网线路 | 办公助手 |
-| `~/.config/north-private/development/north.env` | `development` | 仅官方外网 | 编程助手 |
+| `~/.config/north-private/development/north.env` | `development` | 仅配置的开发线路 | 编程助手 |
 
 在仓库根目录运行 `node scripts/north-local-env.mjs internal` 或 `node scripts/north-local-env.mjs development`，只在本机创建对应文件。已有文件不会被覆盖。内网模板需要管理员填写后才能使用。
 
-切换前退出所有用户的 North。管理员创建系统目录，确保目录和配置只允许管理员写入、使用者可读。只复制一份文件到 macOS 的 `/Library/Application Support/North/north.env` 或 Windows 的 `C:\ProgramData\North\north.env`。备份旧配置后替换，再启动 North。不要将个人密钥写进共享文件。
+Windows 首次安装时可将可信的 `north.env` 与安装程序放在同一目录。安装器只在当前账户没有配置时写入 `%USERPROFILE%\.north\north.env`。运行时只读取这个位置。存在旧版 `C:\ProgramData\North\north.env` 且个人配置不完整时，请按[升级指南](docs/upgrade-guide/v0.3.0-rc.3/north-windows/guide.zh.md)迁移。全新安装没有配置时默认外网。
 
-管理员首次部署时使用可信的 `north.env` 原件。不要从个人目录移动文件来保留其原权限。目录和文件不能是链接，文件不能有多个硬链接。发现不可信的现有目录或配置时，启动会停止。先核对来源并备份，不要直接给未知内容提权。
+macOS 仅交付外网版，保留原有系统级 `/Library/Application Support/North/north.env` 和登录 Shell 兼容行为。系统配置由管理员维护。
 
-- macOS 使用 root 所有的目录和文件，建议权限分别为 `755` 和 `644`。上级目录也须由 root 所有，除 admin 组外不得向组或其他用户开放写入。检查并移除额外的 ACL 允许项。
-- Windows 在管理员 Windows PowerShell 5.1 中从仓库根目录运行 `.\apps\desktop\scripts\north-provision.ps1 -Source "$HOME\.config\north-private\development\north.env"`，按需替换来源目录。脚本只用于首次部署，目标已存在时拒绝覆盖。目录和文件由 Administrators、SYSTEM 或 TrustedInstaller 所有，只允许这些主体写入或替换。普通用户需有读取权限。系统无法读取 ACL 时停止启动。
+Windows 内网配置两条线路，默认第二条。开发环境配置三条线路，默认第三条。每条线路填写 HTTP(S) 网关、相同的固定地址、模型 ID、显示名、上下文与输出上限。默认线路必须配置密钥。开发环境前两条需要工号和网卡信息，文件中的 `NORTH_USER_ID`、`NORTH_MAC_ID` 优先于环境变量。未指定网卡时按 `NORTH_MAC_NETWORK` 或直连前缀选择。身份缺失时仍可用第三条。
 
-外网和开发环境只接受 `https://api.deepseek.com/anthropic`，允许一个末尾斜杠。若旧设置保存了其他地址，请在模型设置中清空自定义 Base URL。内网模型仍使用已批准的网关。
+用 `NORTH_DIRECT_NETWORK` 指定直连网络的 IPv4 第一段和末尾点号。内网另填 `NORTH_PROXY_NETWORK` 和 `NORTH_PROXY`。模型请求只走当前网络指定的路径，代理失败不会改走直连。网络不匹配时仍能使用本地工具。
 
-没有系统文件时默认外网。外网和开发环境配置文件分别设置 `NORTH_ENVIRONMENT=external` 或 `NORTH_ENVIRONMENT=development`，均需 `NORTH_LAN_ONLY=0`，不能包含内网模型配置。内网文件使用本机生成的模板，填写网关和匹配的固定地址，至少配置一条线路。重复键、无效环境或混合模型配置会阻止启动。 新版会将旧配置值 `test` 识别为 `development`。升级应用后再分发新版开发环境配置。
+`NORTH_WEB_SEARCH_BASE_URL` 和 `NORTH_WEB_FETCH_BASE_URL` 使用兼容服务的基础地址，客户端会追加搜索或抓取路径。`NORTH_WEB_ALLOWED_ORIGINS` 用逗号分隔允许直连的来源。插件市场使用 `NORTH_PLUGIN_MARKET_INDEX_URL` 和 `NORTH_PLUGIN_REGISTRY_URL`。网络侧必须限制浏览器、脚本、第三方插件和包管理器子进程的出站访问。
 
-从旧版升级时，先将原内网线路移至系统配置。个人 `~/.north/north.env` 和登录 Shell 可提供凭据与浏览器偏好，不能选择部署环境或替换网关。
-
-- 代理：North 启动时检查本机 IPv4 地址，有以 `NORTH_PROXY_NETWORK` 开头的地址就把 `HTTP_PROXY`/`HTTPS_PROXY` 设为 `NORTH_PROXY`，模型和网页请求都走代理；生产网电脑直连。电脑上已设置 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` 时以其为准。
 - 浏览器：桌面版在读取 `north.env` 后优先使用已有的 `NORTH_BROWSER_PATH`，否则按系统位置探测 Edge 或 Chrome；Windows 先查系统安装目录，再查用户安装目录，macOS 先查 `/Applications`，再查 `~/Applications`。已安装但仍报找不到浏览器时，在 `north.env` 中设置 `NORTH_BROWSER_PATH` 为程序的完整路径并重启；都找不到时只有浏览器工具调用报错。
-- 内网环境按编号选择首条已配置的线路。旧会话保存的模型若不在允许范围内，须重新选择。网关限制只覆盖内置模型初始请求，代理、重定向、浏览器及其他工具需单独管理。
 - 用户数据在 `%USERPROFILE%\.north`，与原版 DeepSeek Harness 的 `~/.dsh` 互不影响。
 - 推理模型（Qwen3、DeepSeek V4 等）需要在 `packages/north/bundle/cordis.patch.yml` 的 `north-lan` 模型条目里补 `reasoningEfforts` 和 `compat.thinkingFormat`，见 `docs/user/guide/providers.md`。
 

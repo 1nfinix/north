@@ -65,6 +65,10 @@ export class HttpFetchProvider implements WebFetchProvider {
   /** Follow same-origin redirects up to the hop cap, then read the final response. */
   private async followAndRead(initialUrl: string, signal: AbortSignal): Promise<WebFetchResult> {
     let currentUrl = validateFetchUrl(initialUrl)
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1' && !(process.env.NORTH_WEB_ALLOWED_ORIGINS ?? '')
+      .split(',').some(site => URL.parse(site.trim())?.origin === currentUrl.origin)) {
+      throw new WebError('请配置 NORTH_WEB_ALLOWED_ORIGINS 或网页抓取服务。', 'WEB_PROVIDER_ERROR')
+    }
     let redirectsFollowed = 0
 
     for (;;) {

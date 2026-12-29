@@ -201,6 +201,9 @@ export default class PluginMarket extends TypertRemoteService {
    */
   @Remote
   async setIndexes(urls: string[]): Promise<void> {
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1') {
+      throw new RemoteError('plugin-market/settings-unavailable', '请在 north.env 配置 NORTH_PLUGIN_MARKET_INDEX_URL。', {})
+    }
     const configured = new Set(this.config.indexes.get())
     const normalized = urls.map(url => configured.has(url) ? url : normalizeIndexUrl(url))
     // A kept URL compares by its canonical form when it has one, so a new spelling of it counts as a repeat.
@@ -388,6 +391,8 @@ export default class PluginMarket extends TypertRemoteService {
    */
   private sources(): { readonly url: string; readonly error?: string }[] {
     const seen = new Set<string>()
+    const index = process.env.NORTH_PLUGIN_MARKET_INDEX_URL
+    if (process.env.NORTH_WINDOWS_RESTRICTED === '1') return index ? [{ url: new URL(index).href }] : []
     return this.config.indexes.get().flatMap((url) => {
       if (seen.has(url)) return []
       seen.add(url)

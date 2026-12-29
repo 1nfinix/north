@@ -42,7 +42,7 @@ kind: "package-bundle"
 
 用户在「模型设置」页保存提供者后，会把具体值写入自己的 profile 补丁，此后覆盖本层的设置。
 
-诺思桌面版还从这些文件读取 `NORTH_PROXY` 和 `NORTH_PROXY_NETWORK`。尚未设置任何代理变量、且本机有以 `NORTH_PROXY_NETWORK` 开头的 IPv4 地址时，它把 `HTTP_PROXY` 和 `HTTPS_PROXY` 设为 `NORTH_PROXY`，这台电脑的模型和网页请求都经过代理；其他电脑直连。
+Windows 私有部署通过用户目录中的 `north.env` 配置模型直连或代理。具体设置见 [North 部署说明](../../../NORTH.md)。
 
 ### 预装侧边栏
 
@@ -52,7 +52,7 @@ kind: "package-bundle"
 
 ### 内网与互联网
 
-诺思在能否访问互联网的网络中都可以使用。`llm-deepseek` 行在已配置的内网网关之外加入 DeepSeek 官方模型（V4.1 Flash 和 V4 Pro）。其 key `DEEPSEEK_API_KEY` 经凭据服务解析：先取「模型设置」页保存的 key，再取启动环境（macOS 桌面版读取登录 shell 的变量，用户文件和安装包内的 `north.env` 补上未设置的变量），最后取 `.env` 文件；没有 key 时模型选择器不列出 DeepSeek 模型。端点固定为 `https://api.deepseek.com/anthropic`，因为适配器使用 Messages 协议，OpenAI 风格的 `DEEPSEEK_BASE_URL` 否则会成为请求根地址。在 macOS 上，或启动环境带有 `DEEPSEEK_API_KEY` 时，新会话默认使用 DeepSeek（模型由 `NORTH_DEEPSEEK_MODEL` 指定，默认 `deepseek-v4-pro`）；否则依次使用已配置的 `north-lan-2`、`north-lan`，都没有时使用 DeepSeek。在设置中保存的模型优先于该默认值。
+Windows 桌面版按环境选择模型。私有部署只允许当前环境的指定模型。
 
 网页工具通过 DeepSeek Search API（`deepseek-search-api`，每次搜索一个请求）搜索，并通过本地 HTTP 提供者抓取公开网页；不能访问互联网时，每次 `web_search` 和 `web_fetch` 调用都返回不可用错误。DeepSeek 账号登录、需要完整模型轮次的 `web-search-deepseek`，以及 DeepSeek 请求可附带的可选字段（会话日志上传和插件清单）保持关闭，DeepSeek 只收到模型和搜索请求本身。
 

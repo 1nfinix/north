@@ -147,3 +147,27 @@ it.each(['external', 'development'])('rejects saved LAN selections on %s machine
     await ctx.fiber.dispose()
   }
 })
+
+it('accepts a pinned DNS gateway only for its selected model and active identity', async () => {
+  const ctx = new Context()
+  try {
+    const baseURL = 'https://fixture.invalid/v1'
+    vi.stubEnv('NORTH_ENVIRONMENT', 'development')
+    vi.stubEnv('NORTH_WINDOWS_RESTRICTED', '1')
+    vi.stubEnv('NORTH_IDENTITY_DISABLED', '1')
+    for (const suffix of ['', '2', '3']) {
+      vi.stubEnv(`NORTH_LLM${suffix}_BASE_URL`, baseURL)
+      vi.stubEnv(`NORTH_LLM${suffix}_PINNED_URL`, baseURL)
+      vi.stubEnv(`NORTH_LLM${suffix}_MODEL`, 'fixture')
+    }
+    DevBundle.apply(ctx, { headers: [], lanOnly: '1' })
+    const send = (provider: string, model: string) =>
+      ctx.waterfall('llm-pi-ai/request-headers', { provider, model, baseURL }, new Headers(), () => new Headers())
+    expect(() => send('north-lan-3', 'fixture')).not.toThrow()
+    expect(() => send('north-lan-3', 'other')).toThrow('地址')
+    expect(() => send('north-lan-2', 'fixture')).toThrow('地址')
+  } finally {
+    vi.unstubAllEnvs()
+    await ctx.fiber.dispose()
+  }
+})

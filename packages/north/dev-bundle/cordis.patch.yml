@@ -27,11 +27,19 @@
 - id: harness-dev-context
   disabled: false
 
+- id: llm-deepseek
+  disabled: !!js process.env.NORTH_WINDOWS_RESTRICTED === '1'
+
+- id: web
+  config:
+    searchProvider: deepseek-search-api
+    fetchProvider: !!js "process.env.NORTH_WINDOWS_RESTRICTED === '1' && process.env.NORTH_WEB_FETCH_BASE_URL ? 'deepseek-fetch-api' : 'http'"
+
 - id: llm-pi-ai
   config:
     providers: !!js |
       ({
-        ...(process.env.NORTH_LLM_BASE_URL ? {
+        ...(process.env.NORTH_LLM_BASE_URL && process.env.NORTH_IDENTITY_DISABLED !== '1' ? {
           'north-lan': {
             displayName: process.env.NORTH_LLM_DISPLAY_NAME || '内网模型',
             api: 'openai-completions',
@@ -44,7 +52,7 @@
             models: [{ id: process.env.NORTH_LLM_MODEL || 'north-default', name: process.env.NORTH_LLM_DISPLAY_NAME || '内网模型' }],
           },
         } : {}),
-        ...(process.env.NORTH_LLM2_BASE_URL ? {
+        ...(process.env.NORTH_LLM2_BASE_URL && process.env.NORTH_IDENTITY_DISABLED !== '1' ? {
           'north-lan-2': {
             displayName: process.env.NORTH_LLM2_DISPLAY_NAME || '内网模型 2',
             api: 'openai-completions',
@@ -88,12 +96,16 @@
 - id: agent-default-model
   config:
     provider: !!js >-
-      process.env.NORTH_LLM_BASE_URL ? 'north-lan'
+      process.env.NORTH_LAN_ONLY === '1' && process.env.NORTH_ENVIRONMENT === 'development' ? 'north-lan-3'
+      : process.env.NORTH_LAN_ONLY === '1' && process.env.NORTH_ENVIRONMENT === 'internal' && process.env.NORTH_LLM2_BASE_URL ? 'north-lan-2'
+      : process.env.NORTH_LLM_BASE_URL ? 'north-lan'
       : process.env.NORTH_LLM2_BASE_URL ? 'north-lan-2'
       : process.env.NORTH_LLM3_BASE_URL ? 'north-lan-3'
       : process.env.NORTH_LLM4_BASE_URL ? 'north-lan-4' : 'deepseek-official'
     model: !!js >-
-      process.env.NORTH_LLM_BASE_URL ? (process.env.NORTH_LLM_MODEL || 'north-default')
+      process.env.NORTH_LAN_ONLY === '1' && process.env.NORTH_ENVIRONMENT === 'development' ? process.env.NORTH_LLM3_MODEL
+      : process.env.NORTH_LAN_ONLY === '1' && process.env.NORTH_ENVIRONMENT === 'internal' && process.env.NORTH_LLM2_BASE_URL ? process.env.NORTH_LLM2_MODEL
+      : process.env.NORTH_LLM_BASE_URL ? (process.env.NORTH_LLM_MODEL || 'north-default')
       : process.env.NORTH_LLM2_BASE_URL ? (process.env.NORTH_LLM2_MODEL || 'north-default-2')
       : process.env.NORTH_LLM3_BASE_URL ? (process.env.NORTH_LLM3_MODEL || 'north-default-3')
       : process.env.NORTH_LLM4_BASE_URL ? (process.env.NORTH_LLM4_MODEL || 'north-default-4') : (process.env.NORTH_DEEPSEEK_MODEL || 'deepseek-v4-pro')

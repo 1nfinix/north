@@ -4,6 +4,8 @@ English | [中文](providers.zh.md)
 
 This guide assumes you started the Web UI through the [root README](../../../README.md#run). Model changes take effect on the next request without restarting the server.
 
+North for Windows reads deployment settings from `%USERPROFILE%\.north\north.env`. Internal and development deployments accept only the configured models. The Models page cannot override a pinned gateway. Restart after editing the deployment file.
+
 ## Configure DeepSeek
 
 Open **Settings → Models**. The DeepSeek API card exposes one API-key field; enter the key and save it.
